@@ -225,7 +225,7 @@ async function srAfterCombat(S, before) {
       )
       .sort((p, q) => (q.wounds || 0) - (p.wounds || 0))[0];
     if (F) {
-      set(F.id, x => Object.assign({}, x, { wounds: Math.max(0, (x.wounds || 0) - S.healFriend) }));
+      set(F.id, x => healU(x, S.healFriend));
       notes.push((F.short || F.name) + ' heals ' + Math.min(S.healFriend, F.wounds));
     }
   }
@@ -252,7 +252,7 @@ async function srAfterCombat(S, before) {
     notes.push('Avatar of Nature: +1 Seed');
   }
   if (lostT && rh(A.rules, 'Devouring Moulder') && act && act.id === A.id && canHeal(A)) {
-    set(A.id, x => Object.assign({}, x, { wounds: Math.max(0, (x.wounds || 0) - lostT) }));
+    set(A.id, x => healU(x, lostT));
     notes.push('Devouring Moulder heals ' + lostT);
   }
   if (S.type === 'volley' && rh(A.rules, 'Prowl')) {

@@ -52,7 +52,7 @@ async function srAfterStrain(u) {
   if (B)
     await putState({
       units: state.units.map(x =>
-        x.id === B.id ? Object.assign({}, x, { wounds: Math.max(0, (x.wounds || 0) - 2) }) : x
+        x.id === B.id ? healU(x, 2) : x
       ),
       lastTitle: N(u.side) + ' · Indiscriminate Omnivore',
       lastText: (B.short || B.name) + ' heals 2 wounds.'

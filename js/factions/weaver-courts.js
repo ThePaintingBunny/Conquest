@@ -80,7 +80,7 @@ async function srAfterBloom(u, n) {
   if (S)
     await putState({
       units: state.units.map(x =>
-        x.id === S.id ? Object.assign({}, x, { wounds: Math.max(0, (x.wounds || 0) - 3), echoR: r }) : x
+        x.id === S.id ? Object.assign(healU(x, 3), { echoR: r }) : x
       ),
       lastTitle: N(u.side) + ' · Echoes of Whispers',
       lastText: (S.short || S.name) + ' heals 3 wounds.'

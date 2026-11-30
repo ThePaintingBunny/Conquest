@@ -603,7 +603,7 @@ function frOptions0(u) {
               units: state.units.map(x => {
                 if (x.id !== u.id) return x;
                 let y = grantU(x, 'Forged: ' + t, rules, stats);
-                if (heal) y = Object.assign({}, y, { wounds: Math.max(0, (+y.wounds || 0) - heal) });
+                if (heal) y = healU(y, heal);
                 if (!hasGrant(y, 'Awakened')) y = grantU(y, 'Awakened', awakenRules(y));
                 return y;
               }),

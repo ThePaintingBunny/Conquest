@@ -5,7 +5,8 @@
  * footprint of every stand.
  *
  * In this file: regTot(), auxDead(), sW(), woundState(), removalSeq(), fullSlots(), layout(), MODSTYLE,
- *   auxStyle(), lostOf(), live(), specials(), allocate(), riderOn(), geom(), standsOf()
+ *   auxStyle(), healAmt(), healU(), lostOf(), live(), specials(), allocate(), riderOn(), geom(),
+ *   standsOf()
  */
 
 function regTot(u) {
@@ -228,6 +229,44 @@ function auxStyle(u) {
   return /sacred band/i.test(u.auxName || '')
     ? { key: 'sb', fill: '#2E3B55', label: 'Sacred Band' }
     : { key: 'mino', fill: '#3B1A14', label: 'Minotaur' };
+}
+
+/* Healing (core rules): Heal Points remove the character's Wound Markers first (unless noChar), then those on the
+   wounded stand; a destroyed stand is restored only while at least half its Wounds Characteristic (rounded up) in Heal
+   Points remain, and fewer than that are lost. Returns how many regiment (w) and character (c) wounds are healed. */
+function healAmt(u, n, noChar) {
+  let left = Math.max(0, Math.floor(+n || 0));
+  /* a slain character (its name gone from the regiment) cannot be restored */
+  const c = noChar || !u.charName ? 0 : Math.min(+u.charWounds || 0, left);
+  left -= c;
+  let w = +u.wounds || 0,
+    out = 0;
+  const ws = woundState(u, w),
+    r = Math.min(ws.rem, left);
+  out += r;
+  left -= r;
+  w -= r;
+  let lost = ws.lost;
+  const seq = u.mods ? removalSeq(u) : null;
+  while (left > 0 && lost > 0 && w > 0) {
+    const W = seq ? sW(u, seq[lost - 1] != null ? seq[lost - 1] : 0) : sW(u, 0);
+    if (left < Math.ceil(W / 2)) break;
+    const t = Math.min(W, left, w);
+    out += t;
+    left -= t;
+    w -= t;
+    lost--;
+  }
+  return { w: out, c };
+}
+
+/* the regiment after healing n Heal Points */
+function healU(x, n, noChar) {
+  const h = healAmt(x, n, noChar);
+  return Object.assign({}, x, {
+    wounds: (+x.wounds || 0) - h.w,
+    charWounds: Math.max(0, (+x.charWounds || 0) - h.c)
+  });
 }
 
 function lostOf(u) {

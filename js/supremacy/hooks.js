@@ -243,7 +243,7 @@ async function supOnAwaken(u) {
       await putState({
         units: state.units.map(x =>
           ids.includes(x.id)
-            ? Object.assign({}, x, { wounds: Math.max(0, (x.wounds || 0) - 2), thesisR: srRnd() })
+            ? Object.assign(healU(x, 2), { thesisR: srRnd() })
             : x
         ),
         lastTitle: N(u.side) + ' · Thesis/Antithesis/Synthesis',
@@ -269,7 +269,7 @@ async function supAfterCombat(S, before) {
     const h = lostT * (supAct(A.side, kA) ? 2 : 1);
     await putState({
       units: state.units.map(x =>
-        x.id === A.id ? Object.assign({}, x, { wounds: Math.max(0, (x.wounds || 0) - h) }) : x
+        x.id === A.id ? healU(x, h) : x
       ),
       lastText: (state.lastText || '') + ' Driven by Carnage: heals ' + h + '.'
     });
@@ -304,7 +304,7 @@ async function supApplyBloom(u) {
   if (B.heal)
     units = units.map(x =>
       x.id === u.id && canHeal(x)
-        ? Object.assign({}, x, { wounds: Math.max(0, (x.wounds || 0) - B.heal) })
+        ? healU(x, B.heal)
         : x
     );
   await putState({ units, lastText: (state.lastText || '') + " Warlord's Bloom Effect: " + B.t + '.' });

@@ -87,7 +87,9 @@ function drawEvents(u) {
     }
   }
   if ((heal && (u.wounds || 0) > 0) || (cheal && (+u.charWounds || 0) > 0)) {
-    const h = Math.min(heal, u.wounds || 0),
+    /* the regiment's own Regeneration heals its stands (with the core rule for restoring a destroyed stand); the
+       character's Regeneration heals the character */
+    const h = healAmt(u, heal, true).w,
       hc = Math.min(cheal, +u.charWounds || 0);
     const units = (state.units || []).map(x =>
       x.id !== u.id
@@ -117,6 +119,20 @@ function drawEvents(u) {
       )
     }).catch(() => {});
   if (hasDraw(u, /^Double Time/)) notes.push('Double Time: after two Marches, take a free third March');
+  /* Bravery: after its Draw Events, before its first Action, it is no longer Broken */
+  {
+    const b = byId(u.id);
+    if (b && rh(RU(b), 'Bravery') && (b.effects || []).includes('Broken')) {
+      putState({
+        units: state.units.map(x =>
+          x.id === b.id ? Object.assign({}, x, { effects: (x.effects || []).filter(e => e !== 'Broken') }) : x
+        ),
+        lastTitle: N(b.side) + ' · ' + (b.short || b.name),
+        lastText: 'Bravery: it is no longer Broken.'
+      }).catch(() => {});
+      notes.push('Bravery: no longer Broken');
+    }
+  }
   if (act && act.id === u.id) act.drawNotes = notes.slice();
   if (notes.length) toast('Draw Events: ' + notes.join(' · ') + '.');
   // Aura of Death from engaged enemies

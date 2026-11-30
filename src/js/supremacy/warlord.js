@@ -112,7 +112,7 @@ function supApply(units, side, S, choice) {
     if (u.side !== side || u.type === 'marker' || u.destroyed || !u.onTable || !g.who(u)) return u;
     let y = grantU(u, src, typeof g.rules === 'function' ? g.rules(u) : g.rules || [], g.stats || null);
     if (g.heal && (y.wounds || 0) > 0 && canHeal(y))
-      y = Object.assign({}, y, { wounds: Math.max(0, (y.wounds || 0) - g.heal) });
+      y = healU(y, g.heal);
     return y;
   });
 }

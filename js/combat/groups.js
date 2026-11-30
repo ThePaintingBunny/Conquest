@@ -299,9 +299,12 @@ function moraleInfo(T, A) {
   if (!broken && !rh(T.charRules || [], 'Refined Beyond Nature') && !fxHas(T, /^Refused a Duel/))
     R = Math.max(R, cR);
   if (fxHas(T, /^Refused a Duel/) && cR) R = Math.min(R, cR);
+  /* Broken: the lowest Resolve in the regiment, its character's included */
+  if (broken && T.charName && +chStatsX(T).R) R = Math.min(R, +chStatsX(T).R);
   const n = live(T),
     bonus = broken ? 0 : n >= 10 ? 3 : n >= 7 ? 2 : n >= 4 ? 1 : 0;
-  R += bonus + (fxHas(T, /^Cheerful/) ? 1 : 0) + (fxHas(T, /^Conviction/) && R < 4 ? 1 : 0);
+  /* a Broken regiment uses its lowest Resolve and nothing raises it (core rules) */
+  if (!broken) R += bonus + (fxHas(T, /^Cheerful/) ? 1 : 0) + (fxHas(T, /^Conviction/) && R < 4 ? 1 : 0);
   const self = A && A.id === T.id;
   const terr =
     self || rh(RU(T), 'Fearless') || rh(RU(T), 'Bravery')
@@ -317,7 +320,7 @@ function moraleInfo(T, A) {
   /* Exhortation of Eternal Faith: −1 Resolve within 12″ of an enemy Sepulcher with it */
   if (exhortNear(T, 2)) R -= 1;
   const arc0 = self ? 'front' : cArcU(T, A);
-  if (phalanx(T) && arc0 === 'front') R += 1;
+  if (phalanx(T) && arc0 === 'front' && !broken) R += 1;
   return {
     auto,
     R,

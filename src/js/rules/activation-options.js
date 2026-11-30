@@ -575,7 +575,7 @@ function srOptions(u) {
             async () => {
               act.srProw = true;
               let units = state.units.map(y =>
-                y.id === x.id ? Object.assign({}, y, { wounds: Math.max(0, (+y.wounds || 0) - 4) }) : y
+                y.id === x.id ? healU(y, 4) : y
               );
               if (cost === 5) units = units.map(y => (y.id === u.id ? grantU(y, 'Elemental Prowess: Blessed' + NEXTACT, ['Blessed'], null) : y));
               await putState({

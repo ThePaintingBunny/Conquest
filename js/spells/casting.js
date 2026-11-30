@@ -273,7 +273,7 @@ async function resolveSpell0(cid, sp, tid, succ, asChar) {
     if (!canHeal(T)) parts.push(nm(T) + ' cannot be Healed');
     else {
       units = units.map(x =>
-        x.id === T.id ? Object.assign({}, x, { wounds: Math.max(0, (+x.wounds || 0) - n) }) : x
+        x.id === T.id ? healU(x, n) : x
       );
       parts.push(nm(T) + ' heals ' + n);
     }
@@ -347,7 +347,7 @@ async function resolveSpell0(cid, sp, tid, succ, asChar) {
         break;
       }
       units = units.map(x =>
-        x.id === T.id ? Object.assign({}, x, { wounds: Math.max(0, (+x.wounds || 0) - n) }) : x
+        x.id === T.id ? healU(x, n) : x
       );
       parts.push(nm(T) + ' heals ' + n);
       break;

@@ -164,7 +164,7 @@ async function useAbil(cid, name, tid) {
         .sort((p, q) => (q.wounds || 0) - (p.wounds || 0))[0];
     if (H)
       units = units.map(x =>
-        x.id === H.id ? Object.assign({}, x, { wounds: Math.max(0, (+x.wounds || 0) - 4) }) : x
+        x.id === H.id ? healU(x, 4) : x
       );
     line =
       `Essence Transfer: ${nm(T)} takes ${lo} (rolled ${r1}, ${r2})` +
