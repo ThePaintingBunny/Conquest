@@ -20,7 +20,9 @@ function rlCompute(side, units, startV) {
   let line = cs ? 48 : 0;
   for (const { u, v } of L) {
     const crossed =
+      /* Pathfinders; Air Elemental: a line it sets cannot be pushed back by enemies */
       !rh(u.rules || [], 'Pathfinders') &&
+      !rh(u.rules || [], 'Air Elemental') &&
       en.some(e => corners(e).some(p => (cs ? p[1] > v + 1e-6 : p[1] < v - 1e-6)));
     if (!crossed) {
       line = v;

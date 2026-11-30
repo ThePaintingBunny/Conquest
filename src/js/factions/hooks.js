@@ -79,7 +79,16 @@ function frAfterAct(a, units) {
   const out = { units, fr: null, notes: [] };
   const i = units.findIndex(x => x.id === a.id);
   if (i < 0) return out;
-  let u = units[i];
+  /* grants that lasted "until the end of its next activation" end now */
+  let u = nextActDrop(units[i]);
+  /* Air Elemental: its first March this activation gives +1 Evasion (to a maximum of 3) until the end of the round */
+  if (rh(u.rules, 'Air Elemental') && (a.actions || []).some(x => x.type === 'march') && !u.destroyed)
+    u = grantU(u, 'Air Elemental (+1 Evasion)', [], { E: 1 });
+  /* Takigyo Training (Yoroni Discipline): no Actions, all Passed, gives Hardened (3) until the end of its next activation */
+  if (u.charName && upgOf(u, /Takigyo Training/) && !(a.actions || []).length && !u.destroyed) {
+    u = grantU(u, 'Takigyo Training: Hardened (3)' + NEXTACT, ['Hardened (3)'], null);
+    out.notes.push('Takigyo Training: Hardened (3) until the end of its next activation');
+  }
   const f = frFac(u);
   if ((f === 'Spires' && a.frDecay) || (!a.frDecay && RU(u).some(x => /^Decay\b/.test(x)))) {
     const n = decayN(u);
@@ -127,6 +136,8 @@ function frAfterAct(a, units) {
   }
   if (!out.fr && frG(u.side, 'sk').airNow) out.fr = frPatch(u.side, 'sk', { airNow: false });
   units[i] = u;
+  /* Shamisen: written back into the same list, which the caller keeps using */
+  yoShamisen(units).forEach((x, k) => (units[k] = x));
   return out;
 }
 
@@ -136,7 +147,9 @@ function frRoundEnd(units, nextRound) {
   units = units
     .map(suiRestore)
     .map(u =>
-      rh(u.rules, 'Enlightening Fury') ? ungrantU(u, src => !/^Ideal Card: /.test(src)) : ungrantU(u)
+      rh(u.rules, 'Enlightening Fury')
+        ? ungrantU(u, src => !/^Ideal Card: /.test(src) && !src.endsWith(NEXTACT))
+        : ungrantU(u, src => !src.endsWith(NEXTACT))
     );
   ['cs', 'nord'].forEach(side => {
     const g = (fr[side] || {}).wc || {};

@@ -4,8 +4,12 @@
  * Granting a regiment rules or stat changes until the end of the round (or until lost), and removing
  * them again.
  *
- * In this file: grantU(), ungrantU(), grantLoseU(), hasGrant(), grant()
+ * In this file: NEXTACT, grantU(), ungrantU(), grantLoseU(), nextActDrop(), hasGrant(), grant()
  */
+
+/* a grant whose source ends with this lasts past the end of the round, until the end of the regiment's next
+   activation (Takigyo Training, Elemental Prowess' Blessed) */
+const NEXTACT = ' (until the end of its next activation)';
 
 /* temporary rules and stat changes that last until the end of the round */
 function grantU(x, src, rules, stats) {
@@ -29,7 +33,7 @@ function grantU(x, src, rules, stats) {
       y.stats[k] = a;
     });
   }
-  y.temp = (x.temp || []).concat([{ src, rules: rules || [], d }]);
+  y.temp = (x.temp || []).concat([{ src, rules: rules || [], d, r: (state && state.round) || 1 }]);
   y.effects = (x.effects || []).includes(src) ? x.effects || [] : (x.effects || []).concat([src]);
   return y;
 }
@@ -70,6 +74,16 @@ function grantLoseU(x, src, rules, stats, lose) {
   const lost = (y.rules || []).filter(r => lose.some(re => re.test(String(r))));
   y.rules = (y.rules || []).filter(r => !lost.includes(r));
   y.temp = y.temp.map(g => (g.src === src ? Object.assign({}, g, { lost }) : g));
+  return y;
+}
+
+/* the end of an activation: drop the "next activation" grants made in an earlier round */
+function nextActDrop(u) {
+  const R = (state && state.round) || 1,
+    old = (u.temp || []).filter(g => g.src.endsWith(NEXTACT) && (g.r || 0) < R).map(g => g.src);
+  if (!old.length) return u;
+  const y = ungrantU(u, src => old.includes(src));
+  y.effects = (y.effects || []).filter(e => !old.includes(e));
   return y;
 }
 

@@ -49,7 +49,7 @@ async function endRound() {
     Object.assign({}, u, {
       activated: false,
       charActivated: false,
-      effects: (u.effects || []).filter(e => e === 'Broken' || /^Season: /.test(e))
+      effects: (u.effects || []).filter(e => e === 'Broken' || /^Season: /.test(e) || e.endsWith(NEXTACT))
     })
   );
   const RLn = { cs: rlCompute('cs', units), nord: rlCompute('nord', units) };

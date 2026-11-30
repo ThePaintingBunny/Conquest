@@ -5,7 +5,8 @@
  * Divine Shard, Font of Dark Power).
  *
  * In this file: memOf(), odPts(), odTier(), odTierU(), odThr(), OD_T4, odT4ok(), ROMAN, suppPool,
- *   odSuppPool(), odGauge(), renderOdTrk(), odLost(), odFontU(), odPendingBox()
+ *   unhallowed(), EXHORT, exhortNear(), odSuppPool(), odGauge(), renderOdTrk(), odLost(), odFontU(),
+ *   odPendingBox()
  */
 
 /* Old Dominion */
@@ -65,6 +66,26 @@ let suppPool = null;
 
 /* where a token does most: the pool it lifts to a new Tier, else Dark Power (Fallen Pantheon when a Fallen
    Divinity is on the table and Dark Power is at its top Tier) */
+/* Unhallowed Ground (Unhallowed Sepulcher, or the regiment the Theokrator leads): cannot be Healed, counts as six
+   Stands within range of an Objective Zone but none towards Seizing it */
+function unhallowed(u) {
+  return !!u && (rh(RU(u), 'Unhallowed Ground') || (!!u.charName && rh(u.charRules || [], 'Unhallowed Ground')));
+}
+
+/* Exhortation of Eternal Faith (Unhallowed Sepulcher Draw Event): the three effects, as grant sources */
+const EXHORT = [
+  'Exhortation of Eternal Faith: friendly Command Stands within 12″ +3 Attacks and Cleave (1)',
+  'Exhortation of Eternal Faith: +6 Stands towards Seizing',
+  'Exhortation of Eternal Faith: enemies within 12″ −1 Resolve'
+];
+
+/* the Exhortation's auras: is a friendly (or, for Resolve, an enemy) regiment with it within 12″ */
+function exhortNear(u, k) {
+  return (state.units || []).some(
+    x => hasGrant(x, EXHORT[k]) && (k === 2 ? x.side !== u.side : x.side === u.side) && (x.id === u.id || srNear(x, u, 12))
+  );
+}
+
 function odSuppPool(side) {
   const g = frG(side, 'od'),
     th = odThr(side),

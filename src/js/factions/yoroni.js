@@ -3,7 +3,7 @@
  *
  * Ideal Cards (matching and applying them), regiments without an Entourage and the Sui swap.
  *
- * In this file: noEntourage(), yAny(), yMatch(), yApply(), suiSwap(), suiRestore()
+ * In this file: noEntourage(), yAny(), yMatch(), yApply(), suiSwap(), suiRestore(), yoShamisen()
  */
 
 function noEntourage(u) {
@@ -102,4 +102,23 @@ function suiRestore(x) {
   delete y.suiCmd;
   y.effects = (y.effects || []).filter(e => !/^Sui: /.test(e));
   return y;
+}
+
+/* Shamisen (Yoroni Discipline): enemy regiments in contact with its regiment lose every special rule their own side's
+   spells gave them (the spells cast on them by the Yoroni stay) */
+function yoShamisen(units) {
+  const S = units.filter(u => u.onTable && !u.destroyed && u.charName && upgOf(u, /Shamisen/));
+  if (!S.length) return units;
+  const near = new Set();
+  S.forEach(s => engaged(s).forEach(e => near.add(e.id)));
+  return units.map(x => {
+    if (!near.has(x.id)) return x;
+    const own = (x.temp || [])
+      .filter(g => /^Spell: /.test(g.src) && (SPELLDB[g.src.replace(/^Spell: /, '').replace(/ · .*$/, '')] || {}).t !== 'enemy')
+      .map(g => g.src);
+    if (!own.length) return x;
+    const y = ungrantU(x, src => own.includes(src));
+    y.effects = (y.effects || []).filter(e => !own.includes(e));
+    return y;
+  });
 }

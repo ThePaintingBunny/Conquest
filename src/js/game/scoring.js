@@ -72,8 +72,12 @@ function zoneControl() {
         }
         const k = standsOf(u).filter(s => inZone(s.poly, z)).length;
         if (!k) return;
-        tot[u.side] += k;
-        sz[u.side] += srSeizeStands(u, z, k);
+        /* Unhallowed Ground: six Stands towards the number within range of the zone, but none towards Seizing it */
+        const unh = unhallowed(u);
+        tot[u.side] += unh ? 6 : k;
+        sz[u.side] += unh ? 0 : srSeizeStands(u, z, k);
+        /* Exhortation of Eternal Faith: +6 Stands towards Seizing this round */
+        if (hasGrant(u, EXHORT[1]) && !(u.effects || []).includes('Broken')) sz[u.side] += 6;
         if (rh(RU(u), 'Unyielding') && !(u.effects || []).includes('Broken'))
           contested[u.side === 'cs' ? 'nord' : 'cs'] = true;
       });

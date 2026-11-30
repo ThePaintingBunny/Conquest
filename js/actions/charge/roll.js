@@ -64,7 +64,8 @@ function resolveCharge(roll, reroll) {
   const f = chargeFixed(u);
   const cd =
     (u.m || 0) +
-    (f != null ? f : roll + srChargeBonus(u, byId(c.target))) +
+    /* Fire Elemental: its Juggernaut still lets it add to the Charge Distance */
+    (f != null ? f + (rh(u.rules, 'Fire Elemental') ? srChargeBonus(u, byId(c.target)) : 0) : roll + srChargeBonus(u, byId(c.target))) +
     (c.pu ? 2 : 0) -
     (c.wi && c.wi.pass ? 1 : 0);
   c.cd = cd;

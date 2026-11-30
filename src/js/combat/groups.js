@@ -62,7 +62,8 @@ function buildGroups(type, A, T) {
             (rh(R, 'Flurry') ||
               (upgOf(A, /What we did in Life/) &&
                 (T.effects || []).includes('Broken'))) /* Echo in Eternity */,
-          anastegma: p.name === A.charName && upgOf(A, /Anastegma/),
+          /* Anastegma (Old Dominion), Kenshibu Dancer (Yoroni): each wound from the character stand counts twice for Morale */
+          anastegma: p.name === A.charName && upgOf(A, /Anastegma|Kenshibu Dancer/),
           vinda: type === 'clash' && p.name === A.charName && upgOf(A, /Vinda, the Dancer/),
           blessable: (type === 'clash' || type === 'impact') && rh(R, 'Blessed'),
           eccentric: p.name === A.charName && upgOf(A, /Eccentric Fighting Style/),
@@ -75,7 +76,10 @@ function buildGroups(type, A, T) {
           forceMor: p.name === A.charName && upgOf(A, /Kiss of the Dilosaur|Chthonic Flame/),
           relentless:
             type === 'volley'
-              ? rh(R, 'Rapid Volley') || hm.hitOn >= 6
+              ? rh(R, 'Rapid Volley') ||
+                hm.hitOn >= 6 ||
+                /* Infernal Branding: Rapid Volley while Inflamed, or volleying an Inflamed enemy */
+                (rh(R, 'Infernal Branding') && (fxHas(A, /Inflamed/) || fxHas(T, /Inflamed/)))
               : type === 'clash' && (rh(R, 'Relentless Blows') || hm.hitOn >= 6),
           red:
             (type === 'impact'
@@ -145,18 +149,23 @@ function buildGroups(type, A, T) {
       const ca =
         (s.cmd && s.kind === 'reg' && offOn(A, 'cmdA') ? +A.cmdA || 0 : 0) +
         (s.cmd && s.kind === 'reg' && fxHas(A, /^Epigenetic Trigger/) ? 2 : 0);
+      /* Exhortation of Eternal Faith: a friendly Command Stand within 12″ of the Sepulcher, +3 Attacks and Cleave (1) */
+      const exh = s.cmd && s.kind === 'reg' && exhortNear(A, 0) ? 3 : 0;
+      const KL = K + (eng ? 'e' : 's') + ((ldr || ca || exh) && eng ? 'L' : '');
       add(
-        K + (eng ? 'e' : 's') + ((ldr || ca) && eng ? 'L' : ''),
-        ((ldr || ca) && eng ? (ldr ? 'Leader' : 'Command Stand') : nm) +
+        KL,
+        ((ldr || ca || exh) && eng ? (ldr ? 'Leader' : 'Command Stand') : nm) +
           (eng ? ' (engaged)' : ' (supporting)') +
           (ldr && eng ? ', +1 Attack' : '') +
-          (ca && eng ? ', Andromachos +' + ca : ''),
+          (ca && eng ? ', Andromachos +' + ca : '') +
+          (exh && eng ? ', Exhortation +3 and Cleave (1)' : ''),
         eng
           ? Math.max(
               0,
               p.A +
                 (ldr ? 1 : 0) +
                 ca +
+                exh +
                 (s.cmd && s.kind === 'reg' && fxHas(A, /^Visions of Death/) ? 3 : 0) -
                 ie +
                 (s.kind === 'reg' && rh(A.rules, 'Brute Force')
@@ -176,6 +185,7 @@ function buildGroups(type, A, T) {
             : sup,
         p
       );
+      if (exh && eng && groups[KL]) groups[KL].red = Math.max(groups[KL].red, 1);
     }
     if (type === 'impact' && !rh(p.rules, 'Loose Formation'))
       add(
@@ -304,6 +314,8 @@ function moraleInfo(T, A) {
           cb && cb.type === 'impact' && fxHas(A, /^Glorious Charge/) ? 1 : 0
         );
   R -= terr;
+  /* Exhortation of Eternal Faith: −1 Resolve within 12″ of an enemy Sepulcher with it */
+  if (exhortNear(T, 2)) R -= 1;
   const arc0 = self ? 'front' : cArcU(T, A);
   if (phalanx(T) && arc0 === 'front') R += 1;
   return {

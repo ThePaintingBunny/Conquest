@@ -101,6 +101,14 @@ function dRules(u) {
     add('Regeneration (+4)', 'Ignores Dangerous terrain', 'Ignores Perilous terrain');
   if (rh(u.rules, 'Water Elemental') && srFriends(u).some(f => rh(f.rules, 'Dread Tide') && srNear(f, u, 8)))
     add('Terrifying (+1)');
+  /* Fire Elemental: Juggernaut while Inflamed, or charging an Inflamed enemy (it may still add to its Charge Distance) */
+  if (rh(u.rules, 'Fire Elemental')) {
+    const ct = act && act.id === u.id && act.cur && act.cur.type === 'charge' && act.cur.target && byId(act.cur.target);
+    if (fxHas(u, /Inflamed/) || (ct && fxHas(ct, /Inflamed/))) add('Juggernaut (Fire Elemental)');
+  }
+  /* Earth Elemental: Untouchable within 3″ of an Earth marker or Earth terrain */
+  if (rh(u.rules, 'Earth Elemental') && u.onTable && terrainOf().some(t => tHas(t, 'Earth') && terrDist(corners(u), t) <= 3))
+    add('Untouchable (Earth Elemental)');
   if (
     srEnemies(u).some(
       e =>
@@ -130,6 +138,8 @@ function dRules(u) {
 function canHeal(u) {
   if (srHas(u, /^Primal Cacophony/)) return false;
   if (isTreb(u)) return false;
+  /* Unhallowed Ground (Theokrator, Unhallowed Sepulcher); Cauterize and the like: "cannot be Healed" this round */
+  if (unhallowed(u) || fxHas(u, /cannot be Healed/i)) return false;
   /* core rules: a Broken regiment cannot be Healed. Rapid Blossoming (Weaver Courts Gift): its Court of Spring
      regiment can. */
   if ((u.effects || []).includes('Broken'))

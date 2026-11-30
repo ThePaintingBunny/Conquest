@@ -28,6 +28,11 @@ const SKFORMS = {
   Tidecaller: [
     ['Water Elementals within 8″ count as in Water', [], null, 'aura'],
     ['engaged enemies count as in Water', [], null, 'engaged']
+  ],
+  /* Gallowglass Wardens (Weaver Courts) */
+  'Pick the Quarry': [
+    ['Barrage (3), Range 14″, Armor Piercing (2)', ['Barrage (3) (14")', 'Armor Piercing (2)']],
+    ['Barrage (5), Range 16″', ['Barrage (5) (16")']]
   ]
 };
 
@@ -499,7 +504,7 @@ function srOptions(u) {
       );
   }
   Object.entries(SKFORMS).forEach(([rule, ch]) => {
-    if (!rh(u.rules, rule)) return;
+    if (!rh(u.rules, rule) && !drawHas(u, rule)) return;
     out.push({ head: rule + ' (choose one on activation)' });
     ch.forEach(([lab, rules, stats, flag]) =>
       add(
@@ -520,6 +525,76 @@ function srOptions(u) {
       )
     );
   });
+  /* ---- Exhortation of Eternal Faith (Unhallowed Sepulcher, Draw Event): 3 wounds and a Power Token for one effect ---- */
+  if (drawHas(u, 'Exhortation of Eternal Faith') && !act.entering && !act.srExh && fresh) {
+    out.push({ head: 'Exhortation of Eternal Faith (Draw Event): suffer 3 wounds and gain a Power Token for one effect this round' });
+    [
+      ['Command Stands within 12″: +3 Attacks and Cleave (1)', 0],
+      ['+6 Stands towards Seizing', 1],
+      ['Enemies within 12″: −1 Resolve', 2]
+    ].forEach(([lab, k]) =>
+      add(lab, async () => {
+        act.srExh = true;
+        const pool = odSuppPool(u.side),
+          g = frG(u.side, 'od');
+        let units = hurt(state.units, u.id, 3);
+        units = units.map(x => (x.id === u.id && !x.destroyed ? grantU(x, EXHORT[k], [], null) : x));
+        await putState({
+          units,
+          fr: frPatch(u.side, 'od', { [pool]: (+g[pool] || 0) + 1 }),
+          lastTitle: N(u.side) + ' · Exhortation of Eternal Faith',
+          lastText:
+            (u.short || u.name) +
+            ' suffers 3 wounds (no Morale Test), adds a Power Token (' +
+            (pool === 'pant' ? 'Fallen Pantheon' : 'Dark Power') +
+            '): ' +
+            lab +
+            ' until the end of the round.'
+        });
+      })
+    );
+  }
+  /* ---- Elemental Prowess (Mahabharati Sorcerer Saints, Draw Event): 3 Ritual Markers heal a friendly Elemental
+     within 12″ 4 wounds; 2 more also give the Saints Blessed until the end of their next activation ---- */
+  if (drawHas(u, 'Elemental Prowess') && !act.entering && !act.srProw && fresh) {
+    const rm = +frG(u.side, 'sk').rm || 0,
+      T = srFriends(u)
+        .concat([u])
+        .filter(x => RU(x).some(r => /Elemental$/.test(String(r))) && (+x.wounds || 0) > 0 && canHeal(x) && (x.id === u.id || srNear(x, u, 12)));
+    out.push({
+      head:
+        'Elemental Prowess (Draw Event): 3 Ritual Markers heal a friendly Elemental within 12″ 4 wounds; 2 more also give Blessed' +
+        (rm < 3 ? ' (needs 3 Ritual Markers, you have ' + rm + ')' : T.length ? '' : ' (no wounded Elemental within 12″)')
+    });
+    if (rm >= 3)
+      T.slice(0, 6).forEach(x =>
+        [3, 5].forEach(cost => {
+          if (cost > rm) return;
+          add(
+            (x.short || x.name) + ' heals 4' + (cost === 5 ? ' + Blessed (5 markers)' : ' (3 markers)'),
+            async () => {
+              act.srProw = true;
+              let units = state.units.map(y =>
+                y.id === x.id ? Object.assign({}, y, { wounds: Math.max(0, (+y.wounds || 0) - 4) }) : y
+              );
+              if (cost === 5) units = units.map(y => (y.id === u.id ? grantU(y, 'Elemental Prowess: Blessed' + NEXTACT, ['Blessed'], null) : y));
+              await putState({
+                units,
+                fr: frPatch(u.side, 'sk', { rm: rm - cost }),
+                lastTitle: N(u.side) + ' · Elemental Prowess',
+                lastText:
+                  (x.short || x.name) +
+                  ' heals 4 wounds' +
+                  (cost === 5 ? '; ' + (u.short || u.name) + ' gains Blessed until the end of its next activation' : '') +
+                  ' (' +
+                  cost +
+                  ' Ritual Markers).'
+              });
+            }
+          );
+        })
+      );
+  }
   if (rh(u.rules, 'Wild Hunters') && !act.entering && act.frBloom && !act.srWild) {
     out.push({ head: 'Wild Hunters (with the Bloom)' });
     [['Deadly Blades'], ['Cleave (+1)'], ['Flurry']].forEach(([r]) =>

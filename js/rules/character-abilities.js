@@ -158,6 +158,7 @@ async function useAbil(cid, name, tid) {
             !x.destroyed &&
             x.type !== 'monster' &&
             (x.wounds || 0) > 0 &&
+            canHeal(x) &&
             polyDist(cp, corners(x)) <= 12
         )
         .sort((p, q) => (q.wounds || 0) - (p.wounds || 0))[0];

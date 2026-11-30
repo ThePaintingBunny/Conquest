@@ -4,9 +4,18 @@
  * Short questions asked all over the code: does this regiment have a Draw Event, an upgrade, Trample,
  * Phalanx; is it Animate; does its army have a rule.
  *
- * In this file: isDrawAb(), isUpgAb(), hasDraw(), drawVal(), trampleX(), tramplePending(), frontFoes(),
- *   animate(), phalanx(), armyHas(), upgOf()
+ * In this file: drawHas(), isDrawAb(), isUpgAb(), hasDraw(), drawVal(), trampleX(), tramplePending(),
+ *   frontFoes(), animate(), phalanx(), armyHas(), upgOf()
  */
+
+/* does the regiment's army list entry name this Draw Event (they are listed apart from its special rules) */
+function drawHas(u, name) {
+  try {
+    return ((frEncy(u) || {}).draw || []).some(d => String(d).startsWith(name));
+  } catch (e) {
+    return false;
+  }
+}
 
 function isDrawAb(u, n, t) {
   const nm = String(n || ''),

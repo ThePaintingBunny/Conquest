@@ -270,10 +270,13 @@ async function resolveSpell0(cid, sp, tid, succ, asChar) {
   if (S.hf) doHits(T, S.hf[0], S.hf[1]);
   if (S.heal) {
     const n = S.heal === 's' ? succ : S.heal;
-    units = units.map(x =>
-      x.id === T.id ? Object.assign({}, x, { wounds: Math.max(0, (+x.wounds || 0) - n) }) : x
-    );
-    parts.push(nm(T) + ' heals ' + n);
+    if (!canHeal(T)) parts.push(nm(T) + ' cannot be Healed');
+    else {
+      units = units.map(x =>
+        x.id === T.id ? Object.assign({}, x, { wounds: Math.max(0, (+x.wounds || 0) - n) }) : x
+      );
+      parts.push(nm(T) + ' heals ' + n);
+    }
   }
   if ((S.g || S.st || S.lbl) && !S.h && !S.hf) {
     units = units.map(x =>
@@ -339,6 +342,10 @@ async function resolveSpell0(cid, sp, tid, succ, asChar) {
     case 'hazlia': {
       const t = odTier(u.side, 'dark'),
         n = t + (/Legion|Creed/.test(frRoles(T).join()) ? 1 : 0);
+      if (!canHeal(T)) {
+        parts.push(nm(T) + ' cannot be Healed');
+        break;
+      }
       units = units.map(x =>
         x.id === T.id ? Object.assign({}, x, { wounds: Math.max(0, (+x.wounds || 0) - n) }) : x
       );
@@ -452,6 +459,7 @@ async function resolveSpell0(cid, sp, tid, succ, asChar) {
     );
   if (!hasSpell(units.find(x => x.id === T.id) || {}, sp.name) && !(S.h || S.hf))
     units = units.map(x => (x.id === T.id ? grantU(x, src, [], null) : x));
+  units = yoShamisen(units);
   await putState(
     Object.assign({ units, lastTitle: N(u.side) + ' · ' + sp.name, lastText: parts.join('; ') + '.' }, extra)
   );
