@@ -3,11 +3,11 @@
  *
  * The army being built, saved in the browser, and lookups into the encyclopedia.
  *
- * In this file: BLDKEY, bldLoad(), bld, bldWho, bldStash, armyMode, bldSave(), bldUse(), bldFac(),
- *   bldUnit(), bldBase(), bnorm(), isChariot()
+ * In this file: BLDKEY, bldLoad(), bld, bldWho, bldStash, armyMode, bldSave(), bldUse(), bldOf(),
+ *   bldFac(), bldUnit(), bldBase(), bnorm(), isChariot()
  */
 
-const BLDKEY = { main: 'conquest-army-builder2', test: 'conquest-test-field-draft' };
+const BLDKEY = { main: 'conquest-army-builder2', test: 'conquest-test-field-draft', opp: 'conquest-opponent-army' };
 
 function bldLoad(k) {
   try {
@@ -35,6 +35,13 @@ function bldUse(k) {
   bld = bldStash[k] || bldLoad(k);
   bldWho = k;
   abPick = null;
+}
+
+/* a slot's draft, without making it the one being edited */
+function bldOf(k) {
+  if (k === bldWho) return bld;
+  if (!bldStash[k]) bldStash[k] = bldLoad(k);
+  return bldStash[k];
 }
 
 function bldFac() {

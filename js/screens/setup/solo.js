@@ -73,13 +73,32 @@ function renderSetup(tb, info, mk, add) {
       tb.classList.add('sp-lobby');
       add(spLobby(aif, mk));
     }
-    const bwrap = bEl('section', { className: 'sp-build' });
+    const oppEd = spOppEditing();
+    const bwrap = bEl('section', { className: 'sp-build' + (oppEd ? ' sp-build-opp' : '') });
     const addB = e => bwrap.appendChild(e);
-    addB(bEl('h3', { className: 'sp-bh', textContent: 'Your army' }));
-    armyModePicker(addB);
-    addB(f);
+    /* building the opponent's army too: the builder switches between the two */
+    if (setupDraft.oppMode === 'build')
+      addB(
+        spSeg(
+          'Building',
+          [
+            ['me', 'Your army'],
+            ['opp', 'Opponent’s army']
+          ],
+          oppEd ? 'opp' : 'me',
+          v => {
+            spEditOpp = v === 'opp';
+            render();
+          }
+        )
+      );
+    addB(bEl('h3', { className: 'sp-bh', textContent: oppEd ? 'The opponent’s army' : 'Your army' }));
+    if (!oppEd) {
+      armyModePicker(addB);
+      addB(f);
+    }
     add(bwrap);
-    if (armyMode === 'build')
+    if (oppEd || armyMode === 'build')
       armyBuilder(
         addB,
         mk,
@@ -88,13 +107,19 @@ function renderSetup(tb, info, mk, add) {
         },
         'Check the list'
       );
-    const bProbs = armyMode === 'build' ? bldProblems() : [];
+    /* your army is always your own draft, whichever army the builder is showing */
+    const mainProbs = () => (armyMode === 'build' ? withBld(bldOf('main'), bldProblems) : []);
+    const bProbs = mainProbs().concat(spOppProblem() ? [spOppProblem()] : []);
     const bb = mk('Review both armies', async () => {
-      if (armyMode === 'build' && bldProblems().length) {
-        toast(bldProblems()[0]);
+      if (mainProbs().length) {
+        toast(mainProbs()[0]);
         return;
       }
-      const built = armyMode === 'build' ? bldToList() : null;
+      if (spOppProblem()) {
+        toast(spOppProblem());
+        return;
+      }
+      const built = armyMode === 'build' ? withBld(bldOf('main'), bldToList) : null;
       if (armyMode === 'build' && (!built || !built.units.length)) {
         toast('Add at least one regiment to your army first.');
         return;
@@ -116,8 +141,11 @@ function renderSetup(tb, info, mk, add) {
           built || mine.points ? Math.max(500, Math.round((built || mine).points / 50) * 50) : setupDraft.pts;
         aiStatus('Building the opponent’s army…');
         render();
-        const theirs = botArmy(setupDraft.aiFaction, P);
+        /* the opponent's army: generated at your size, or the saved or built one you chose */
+        const od = setupDraft.oppMode === 'gen' || !setupDraft.oppMode ? null : spOppDraft();
+        const theirs = od ? withBld(JSON.parse(JSON.stringify(od)), bldToList) : botArmy(setupDraft.aiFaction, P);
         if (!theirs) throw { code: 'no army' };
+        spEditOpp = false;
         aiBusy = false;
         aiStatus('');
         await putState({
@@ -148,7 +176,7 @@ function renderSetup(tb, info, mk, add) {
     });
     if (bProbs.length) {
       bb.disabled = true;
-      bb.title = 'Fix your army first: ' + bProbs[0];
+      bb.title = (mainProbs().length ? 'Fix your army first: ' : '') + bProbs[0];
     }
     bb.classList.add('mp3-go');
     const slot = tb.querySelector('#sp-go');

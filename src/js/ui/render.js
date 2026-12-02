@@ -129,7 +129,7 @@ function render0() {
     console.error(e);
   }
   applyColors();
-  bldUse(SBX() ? 'test' : 'main');
+  bldUse(SBX() ? 'test' : spOppEditing() ? 'opp' : 'main');
   if (SBX()) {
     state.strategicHeld = true;
   }

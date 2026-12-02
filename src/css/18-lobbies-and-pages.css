@@ -447,3 +447,11 @@ body.sp-field .main {
   width: 100%;
   justify-content: center;
 }
+
+/* single player: building the opponent's army, in its colour */
+.sp-build.sp-build-opp {
+  border-top-color: var(--nord);
+}
+.sp-build.sp-build-opp > .sp-bh {
+  color: var(--nord);
+}

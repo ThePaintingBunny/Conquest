@@ -7,7 +7,7 @@
  * under the lobby.
  *
  * In this file: mpEdit, MP_SAY, mpLog(), mpSay(), mpArmyLines(), mpCard(), mpLobby(), spSeg(),
- *   spArmyReady(), spLobby()
+ *   spArmyReady(), spEditOpp, spOppEditing(), spOppDraft(), spOppProblem(), oppReadyNow(), spLobby()
  */
 
 let mpEdit = false; /* your army builder is open, though you already have an army */
@@ -377,10 +377,47 @@ function spSeg(label, opts, cur, pick) {
   return bEl('div', { className: 'opp-row' }, [bEl('span', { className: 'tf-l', textContent: label }), g]);
 }
 
-/* is your army ready to go to the review? */
+/* is your army ready to go to the review? (your own draft, whichever army the builder is showing) */
 function spArmyReady() {
   if (armyMode === 'paste') return !!String(setupDraft.list || '').trim();
-  return !!(bld.fac && bld.wbs.length && !bldProblems().length);
+  return withBld(bldOf('main'), () => !!(bld.fac && bld.wbs.length && !bldProblems().length));
+}
+
+/* single player: the builder below the lobby is editing the opponent's army */
+let spEditOpp = false;
+function spOppEditing() {
+  return (
+    spEditOpp &&
+    !!state &&
+    !PVP() &&
+    !SBX() &&
+    (state.step || 'setup') === 'setup' &&
+    setupDraft.oppMode === 'build'
+  );
+}
+
+/* the opponent's army as chosen in the lobby: generated, one of your saved armies, or built here */
+function spOppDraft() {
+  if (setupDraft.oppMode === 'saved') {
+    const a = armyList().find(x => x.name === setupDraft.oppSaved);
+    return a ? JSON.parse(JSON.stringify(a.bld)) : null;
+  }
+  if (setupDraft.oppMode === 'build') return bldOf('opp');
+  return null;
+}
+
+/* is it ready? a generated army always is; a saved or built one must be a legal army */
+function spOppProblem() {
+  if (setupDraft.oppMode === 'gen' || !setupDraft.oppMode) return '';
+  const d = spOppDraft();
+  if (!d) return 'Choose a saved army for the opponent.';
+  return withBld(d, () =>
+    !bld.fac || !bld.wbs.length ? 'Build the opponent’s army first.' : bldProblems()[0] || ''
+  );
+}
+
+function oppReadyNow() {
+  return !spOppProblem();
 }
 
 function spLobby(aif, mk) {
@@ -389,7 +426,7 @@ function spLobby(aif, mk) {
   /* how far you are */
   const st = [
     ['Your army', ready],
-    ['Opponent', ready],
+    ['Opponent', ready && oppReadyNow()],
     ['Review', false],
     ['Battle', false]
   ];
@@ -436,7 +473,7 @@ function spLobby(aif, mk) {
             : 'Paste your list below.'
         })
       );
-    else if (bld.fac && bld.wbs.length) {
+    else if (bldOf('main').fac && bldOf('main').wbs.length) withBld(bldOf('main'), () => {
       ab.append(
         bEl('div', { className: 'mp3-fac' }, [
           bEl('strong', { textContent: bld.fac }),
@@ -465,39 +502,59 @@ function spLobby(aif, mk) {
       ab.append(ul);
       const pr = bldProblems();
       if (pr.length) ab.append(bEl('p', { className: 'warn', textContent: pr[0] }));
-    } else
+    });
+    else
       ab.append(bEl('p', { className: 'hint', textContent: 'Build your army below, or paste a list.' }));
     you.append(ab);
   }
   you.append(bEl('div', { className: 'mp3-pf' }, [colorPicker('cs', 'Colour', true)]));
   /* the opponent */
+  const oppProb = spOppProblem(),
+    oppReady = !oppProb;
   const opp = bEl('section', { className: 'mp3-p opp' });
   opp.style.setProperty('--pc', 'var(--nord)');
   opp.append(
     head(
       'Built-in opponent',
       'Opponent · ' + SEATNAME.nord + ' · plays automatically',
-      'Ready ✓',
-      'ok'
+      oppReady ? 'Ready ✓' : 'Needs an army',
+      oppReady ? 'ok' : 'wait'
     )
   );
   opp.append(
-      spSeg(
-        'Difficulty',
-        [
-          ['easy', 'Easy'],
-          ['normal', 'Normal'],
-          ['hard', 'Hard']
-        ],
-        setupDraft.botLevel || 'normal',
-        v => (setupDraft.botLevel = v)
-      )
-    );
-  {
+    spSeg(
+      'Difficulty',
+      [
+        ['easy', 'Easy'],
+        ['normal', 'Normal'],
+        ['hard', 'Hard']
+      ],
+      setupDraft.botLevel || 'normal',
+      v => (setupDraft.botLevel = v)
+    )
+  );
+  /* its army: generated (the default), one of your saved armies, or built by you */
+  opp.append(
+    spSeg(
+      'Its army',
+      [
+        ['gen', 'Generated'],
+        ['saved', 'Saved army'],
+        ['build', 'Build it']
+      ],
+      setupDraft.oppMode || 'gen',
+      v => {
+        setupDraft.oppMode = v;
+        spEditOpp = v === 'build';
+        render();
+      }
+    )
+  );
+  if ((setupDraft.oppMode || 'gen') === 'gen') {
     /* the faction picker's own label, moved here */
     const l = aif.parentNode && aif.parentNode.tagName === 'LABEL' ? aif.parentNode : bEl('label', { className: 'sf' }, [aif]);
     const ls = l.querySelector('span');
-    if (ls) ls.textContent = 'Its army';
+    if (ls) ls.textContent = 'Its faction';
     opp.append(
       l,
       bEl('p', {
@@ -505,7 +562,47 @@ function spLobby(aif, mk) {
         textContent: 'It builds an army of the same size as yours.'
       })
     );
+  } else if (setupDraft.oppMode === 'saved') {
+    const L = armyList();
+    const sel = bEl('select', { className: 'tf-in', id: 'sp-opp-saved' });
+    sel.append(bEl('option', { value: '', textContent: L.length ? 'Choose a saved army…' : 'No saved armies yet' }));
+    L.forEach(a => sel.append(bEl('option', { value: a.name, textContent: a.name + (a.fac ? ' · ' + a.fac : '') })));
+    sel.value = setupDraft.oppSaved || '';
+    sel.onchange = () => {
+      setupDraft.oppSaved = sel.value;
+      render();
+    };
+    opp.append(
+      bEl('label', { className: 'sf' }, [bEl('span', { textContent: 'Its army' }), sel]),
+      bEl('p', {
+        className: 'hint',
+        textContent: L.length
+          ? 'Any army you saved in the Army builder. Good for practising against a list you expect to meet.'
+          : 'Save an army in the Army builder first, or build one here.'
+      })
+    );
+  } else {
+    const d = bldOf('opp');
+    if (d.fac && d.wbs.length)
+      withBld(d, () =>
+        opp.append(
+          bEl('div', { className: 'mp3-fac' }, [
+            bEl('strong', { textContent: bld.fac }),
+            bEl('span', {
+              textContent:
+                ' · ' + bldTotal().toLocaleString('en') + ' pts · ' + bld.wbs.length + (bld.wbs.length === 1 ? ' warband' : ' warbands')
+            })
+          ])
+        )
+      );
+    const eb = mk(spOppEditing() ? 'Editing its army below' : 'Edit its army', () => {
+      spEditOpp = true;
+      render();
+    });
+    eb.disabled = spOppEditing();
+    opp.append(eb);
   }
+  if (oppProb) opp.append(bEl('p', { className: 'warn', textContent: oppProb }));
   opp.append(bEl('div', { className: 'mp3-pf' }, [colorPicker('nord', 'Colour', true)]));
   /* the middle */
   const mid = bEl('div', { className: 'mp3-mid' });
@@ -523,15 +620,28 @@ function spLobby(aif, mk) {
     const c = bEl('section', { className: 'mp3-box sp-check' });
     c.append(bEl('h3', { textContent: 'Ready to play' }));
     [
-      [ready, ready ? 'Your army' + (bld.fac && armyMode !== 'paste' ? ' (' + bld.fac + ')' : '') : 'Your army is not ready yet'],
-      [true, 'Opponent: built-in, ' + (setupDraft.botLevel || 'normal')]
+      [ready, ready ? 'Your army' + (bldOf('main').fac && armyMode !== 'paste' ? ' (' + bldOf('main').fac + ')' : '') : 'Your army is not ready yet'],
+      [
+        oppReady,
+        oppReady
+          ? 'Opponent: built-in, ' +
+            (setupDraft.botLevel || 'normal') +
+            ({ saved: ', your saved army', build: ', the army you built' }[setupDraft.oppMode] || '')
+          : 'The opponent’s army is not ready yet'
+      ]
     ].forEach(([ok, t]) => c.append(bEl('div', { className: ok ? 'ok' : 'no', textContent: (ok ? '✓ ' : '○ ') + t })));
     mid.append(c);
   }
   mid.append(
     bEl('p', {
       className: 'mp3-why',
-      textContent: ready ? 'Both armies are built when you go on' : armyMode === 'paste' ? 'Paste your list first' : 'Finish your army first'
+      textContent: !ready
+        ? armyMode === 'paste'
+          ? 'Paste your list first'
+          : 'Finish your army first'
+        : !oppReady
+          ? 'Finish the opponent’s army first'
+          : 'Both armies are built when you go on'
     }),
     bEl('span', { id: 'sp-go' })
   );
