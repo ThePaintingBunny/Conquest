@@ -4,7 +4,7 @@
  * Turns the finished list into the data the game uses to put regiments on the table.
  *
  * In this file: bldType(), bearerDefault(), cmdText(), unitJson(), upgAbilities(), charJson(),
- *   bldToList()
+ *   romanN(), bldToList()
  */
 
 function bldType(t) {
@@ -107,6 +107,18 @@ function charJson(c, warlord, custom, w) {
   };
 }
 
+/* I, II, III … for regiments of the same name, however many there are */
+function romanN(n) {
+  let out = '';
+  [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].forEach(([v, r]) => {
+    while (n >= v) {
+      out += r;
+      n -= v;
+    }
+  });
+  return out;
+}
+
 function bldToList() {
   const f = bldFac();
   if (!f) return null;
@@ -133,7 +145,6 @@ function bldToList() {
     });
     return Array.prototype.push.apply(this, a);
   };
-  const roman = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
   const nameOf = u => {
     count[u] = (count[u] || 0) + 1;
     return u;
@@ -262,7 +273,7 @@ function bldToList() {
   units.forEach(u => {
     if (count[u.name] > 1) {
       seen[u.name] = (seen[u.name] || 0) + 1;
-      u.name = u.name + ' ' + roman[seen[u.name]] || u.name;
+      u.name = u.name + ' ' + romanN(seen[u.name]) || u.name;
     }
   });
   if (!units.some(u => (u.character && u.character.warlord) || u.warlordMonster)) {

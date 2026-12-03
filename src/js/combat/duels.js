@@ -265,15 +265,15 @@ function slayChar(u) {
       status: 'Destroyed (Duel)',
       destroyedRound: state.round
     });
+  /* the character's stand is part of the regiment's stand count (a Monster's Rider too): it goes with the character,
+     or the empty place becomes another regiment stand (a Drake that loses its Rider must not become two Drakes) */
   const x = Object.assign(
     {},
     u,
-    u.type === 'monster'
-      ? {}
-      : {
-          stands: Math.max(1, (u.stands || 2) - 1),
-          files: Math.min(u.files || 1, Math.max(1, (u.stands || 2) - 1))
-        },
+    {
+      stands: Math.max(1, (u.stands || 2) - 1),
+      files: Math.min(u.files || 1, Math.max(1, (u.stands || 2) - 1))
+    },
     { charSlain: u.charName, slotBase: FS0.slots.map(t => (t === 'c' ? null : t)), slotFiles: FS0.files }
   );
   if (u.order) x.order = (u.order || []).filter(t => t !== 'c');
