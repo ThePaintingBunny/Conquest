@@ -8,7 +8,8 @@
  * Number keys 1–9 start the action on that tile; Enter finishes the action, or ends the activation.
  *
  * In this file: DOCK_ICO, dockMine(), dockFree(), dockChar(), dockCharHome, dockCharPark(), dockOn(),
- *   dockTiles(), dockDraw(), dockDrawTiles(), dockBtn(), renderDock(), dockKeys(), dockBuilder()
+ *   dockTiles(), dockDraw(), dockDrawGroups(), dockDrawTile(), dockDrawUse(), dockDrawTiles(),
+ *   dockBtn(), renderDock(), dockKeys(), dockBuilder()
  */
 
 /* an icon for each kind of action */
@@ -147,29 +148,104 @@ function dockDraw(u) {
   return out;
 }
 
-/* the Draw Event choices as tiles */
+/* the Draw Events as groups: a heading ("Monstrous Inspiration (Draw Event): share one Ideal Card…") with its
+   options under it; a choice with no heading is a Draw Event on its own */
+function dockDrawGroups(D) {
+  const G = [];
+  const split = t => {
+    const m = String(t || '').match(/^(.+?)(?:\s*\((?:Draw Event|Draw)\))?\s*:\s*(.+)$/);
+    return m ? [m[1], m[2]] : [String(t || ''), ''];
+  };
+  D.items.forEach(it => {
+    /* a choice with no heading: "Bloom (1 Seed): …", "Bloom (2 Seeds): …" are one Draw Event with options */
+    const [n0, d0] = it.group ? split(it.group) : split(it.label),
+      base = it.group ? n0 : n0.replace(/\s*\([^)]*\)$/, ''),
+      key = (it.group ? 'g:' : 'one:') + base;
+    let g = G.find(x => x.key === key);
+    if (!g) {
+      g = { key, name: it.group ? n0 : n0, desc: d0, items: [], loose: !it.group, base };
+      G.push(g);
+    }
+    g.items.push(it);
+  });
+  G.forEach(g => {
+    if (g.loose && g.items.length > 1) {
+      g.name = g.base;
+      g.desc = '';
+    }
+  });
+  return G;
+}
+
+/* a Draw Event tile; n numbers it for the keys */
+function dockDrawTile(name, sub, n, why, cls) {
+  const b = bEl('button', { type: 'button', className: 'dk-t' + (cls === 'pri' ? ' pri' : '') });
+  b.disabled = !!why;
+  b.title = why || name + (sub ? ': ' + sub : '');
+  b.dataset.key = String(n);
+  b.append(
+    bEl('span', { className: 'dk-ti' }, [icon('spark', 18) || '']),
+    bEl('span', { className: 'dk-tn', textContent: name }),
+    bEl('kbd', { textContent: String(n) }),
+    bEl('span', { className: 'dk-ts', textContent: why || sub })
+  );
+  return b;
+}
+
+function dockDrawUse(it) {
+  act.drawOpen = null;
+  Promise.resolve(it.fn())
+    .then(() => render())
+    .catch(() => toast('That could not be saved. Try again.'));
+}
+
+/* step 1: every Draw Event as a tile; one with options opens them as tiles after it is picked */
 function dockDrawTiles(D) {
-  const box = bEl('div', { className: 'dk-tiles dk-draw' });
-  D.items.slice(0, 9).forEach((it, i) => {
-    const b = bEl('button', { type: 'button', className: 'dk-t' + (it.cls === 'pri' ? ' pri' : '') });
-    b.disabled = !!it.why;
-    b.title = it.why || it.label;
-    b.dataset.key = String(i + 1);
-    b.append(
-      bEl('span', { className: 'dk-ti' }, [icon('spark', 18) || '']),
-      bEl('span', { className: 'dk-tn', textContent: it.label }),
-      bEl('kbd', { textContent: String(i + 1) }),
-      bEl('span', { className: 'dk-ts', textContent: it.why || (D.oneGroup ? 'Use it now' : it.group || 'Draw Event') })
+  const G = dockDrawGroups(D),
+    open = act.drawOpen && G.find(g => g.key === act.drawOpen);
+  if (!open) act.drawOpen = null;
+  const wrap = bEl('div', { className: 'dk-drawbox' });
+  if (open) {
+    const bk = bEl('button', { type: 'button', className: 'btn ghost dk-back', textContent: '← All Draw Events' });
+    bk.onclick = () => {
+      act.drawOpen = null;
+      render();
+    };
+    wrap.append(
+      bEl('div', { className: 'dk-sh' }, [bk, bEl('strong', { textContent: open.name })]),
+      open.desc ? bEl('div', { className: 'dk-dd', textContent: open.desc }) : ''
     );
+    const box = bEl('div', { className: 'dk-tiles dk-draw' });
+    open.items.slice(0, 9).forEach((it, i) => {
+      const b = dockDrawTile(it.label, 'Use this option', i + 1, it.why, it.cls);
+      b.onclick = () => !b.disabled && dockDrawUse(it);
+      box.append(b);
+    });
+    wrap.append(box);
+    return wrap;
+  }
+  const box = bEl('div', { className: 'dk-tiles dk-draw' });
+  G.slice(0, 9).forEach((g, i) => {
+    const one = g.items.length === 1,
+      why = g.items.every(it => it.why) ? g.items[0].why : '';
+    const sub = one
+      ? g.loose
+        ? g.desc || 'Use it now'
+        : g.items[0].label + (g.desc ? ' · ' + g.desc : '')
+      : g.items.length + ' options' + (g.desc ? ' · ' + g.desc : '');
+    const b = dockDrawTile(g.name, sub, i + 1, why, g.items[0].cls);
     b.onclick = () => {
       if (b.disabled) return;
-      Promise.resolve(it.fn())
-        .then(() => render())
-        .catch(() => toast('That could not be saved. Try again.'));
+      if (one) dockDrawUse(g.items[0]);
+      else {
+        act.drawOpen = g.key;
+        render();
+      }
     };
     box.append(b);
   });
-  return box;
+  wrap.append(box);
+  return wrap;
 }
 
 /* a dock button that presses one of the regiment card's own buttons */
@@ -388,18 +464,17 @@ function renderDock() {
   } else if (drawing) {
     /* step 1: use a Draw Event, or carry on to the actions */
     const lines = D.notes.map(t => '✓ ' + t).concat(D.refs.map(t => '• ' + t));
-    main.append(
-      bEl('div', { className: 'dk-sh' }, [
-        bEl('strong', { textContent: 'Draw Events' }),
-        bEl('span', {
-          textContent:
-            (D.oneGroup ? D.oneGroup + ' · ' : '') +
-            (D.items.some(it => !it.why)
-              ? 'pick one, or continue to the actions.'
-              : 'check these, then continue to the actions.')
-        })
-      ])
-    );
+    if (!act.drawOpen)
+      main.append(
+        bEl('div', { className: 'dk-sh' }, [
+          bEl('strong', { textContent: 'Draw Events' }),
+          bEl('span', {
+            textContent: D.items.some(it => !it.why)
+              ? 'pick one to use before the actions, or skip.'
+              : 'check these, then continue to the actions.'
+          })
+        ])
+      );
     if (lines.length)
       main.append(bEl('div', { className: 'dk-dn', textContent: lines.join('   '), title: lines.join('\n') }));
     if (D.items.length) main.append(dockDrawTiles(D));
@@ -422,9 +497,14 @@ function renderDock() {
     foot.append(dockBtn('done-act', 'Finish action', 'gold', '↵'), dockBtn('cancel-act', 'Cancel action', 'ghost'));
   } else if (drawing && !fight) {
     const go = bEl('button', { type: 'button', className: 'btn gold dk-go' });
-    go.append(document.createTextNode('Continue to actions'), bEl('kbd', { textContent: '↵' }));
+    /* nothing used yet: skip the Draw Events; something used: carry on */
+    go.append(
+      document.createTextNode(D.notes.length ? 'Continue to actions' : 'Skip Draw Events'),
+      bEl('kbd', { textContent: '↵' })
+    );
     go.onclick = () => {
       act.drawPast = true;
+      act.drawOpen = null;
       render();
     };
     foot.append(go, dockBtn('abort', 'Undo activation', 'ghost'));

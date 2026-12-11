@@ -1799,3 +1799,23 @@ body.g-frame.dk-char .leftcol > .dock {
 .sp-pick.foe .sp-tag {
   fill: #ff9b8f;
 }
+
+/* the Draw Event step: one tile per Draw Event; its options after it is picked */
+.dock .dk-drawbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dock .dk-sh .dk-back {
+  height: 30px;
+  padding: 0 10px;
+  margin-right: 10px;
+}
+.dock .dk-dd {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.dock .dk-draw .dk-ts {
+  -webkit-line-clamp: 2;
+}
