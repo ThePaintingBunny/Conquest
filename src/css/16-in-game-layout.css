@@ -1655,3 +1655,54 @@ body.tf-panel #gp-body > .turnbar > .tf-row:not(.col-row) > .btn {
 .dock .dk-foot:empty {
   display: none;
 }
+
+/* a character's activation in the dock: its panel without its own heading and buttons (the dock's foot has them) */
+.dock #c-char {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.dock #c-char > * {
+  margin: 0;
+}
+.dock #c-char > select,
+.dock #c-char select {
+  width: auto;
+  max-width: 300px;
+  height: 32px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.dock #c-char .btn {
+  height: 32px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* the controls first, in rows; what they do in one line of small print under them */
+.dock #c-char > p.hint {
+  order: 2;
+  flex: 1 1 40%;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.dock #c-char > p.hint:has(+ div.row:not(.ch-row)) {
+  display: none;
+}
+.dock #c-char[hidden] {
+  display: none;
+}
+.dock #c-char > h3,
+.dock #c-char > .ch-row {
+  display: none;
+}
+.dock #c-char p {
+  margin: 0;
+}
+body.dk-char .dock .dock-main {
+  justify-content: flex-start;
+}

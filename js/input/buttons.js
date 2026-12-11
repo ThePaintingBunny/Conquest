@@ -124,7 +124,7 @@ $('end').onclick = async () => {
   try {
     await saveActivation();
     $('note').value = '';
-    toast('Activation saved. Activate an Entourage or other free play now, or press End turn.');
+    toast('Activation saved. Press End turn when you are ready.');
   } catch (e) {
     toast('The activation could not be saved. Try again in a moment.');
   } finally {

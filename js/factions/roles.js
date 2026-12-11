@@ -221,7 +221,7 @@ const FROLES = (() => {
 
 function frBase(u) {
   if (u.mods && u.mods.length) return u.mods[0];
-  return String(u.name || '').replace(/\s+(I|II|III|IV|V|VI|VII|VIII)$/, '');
+  return String(u.name || '').replace(/\s+[IVXLC]+$/, '');
 }
 
 function frFac(u) {

@@ -36,7 +36,8 @@ function cardName(c) {
     const k = cardIdeal(c);
     return (k || '?') + ' Ideal Card (from the ' + (c[0] === 'c' ? u.charName : u.short || u.name) + ')';
   }
-  return c[0] === 'c' ? u.charName + ' (character with ' + (u.short || u.name) + ')' : u.name;
+  /* a regiment card belongs to the regiment type, not to one regiment: "Legionnaires", never "Legionnaires II" */
+  return c[0] === 'c' ? u.charName + ' (character with ' + (u.short || u.name) + ')' : frBase(u);
 }
 
 function sideCardsLeft(side) {
@@ -73,9 +74,16 @@ function oppOut() {
 /* Entourage: only in the same turn, straight after its character's activation, with the regiment's card next
    (when the opponent is out of cards, every card is a turn of its own, so it is the next card) */
 function entOk(u) {
+  const top = humanTop();
   return (
     !!u &&
+    /* its own character just activated (not a character in another regiment), it has not activated itself, and
+       the next card is one that can activate it */
     PS().huLastCard === 'c:' + u.id &&
+    !!u.charName &&
+    !u.activated &&
+    !!top &&
+    sameCard(top, u) &&
     !noEntourage(u) &&
     myTurnCards != null &&
     (humanCardsLeft() === myTurnCards - 1 || oppOut())

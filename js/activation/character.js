@@ -113,13 +113,15 @@ async function charCommit(id, extra) {
         success: extra.success ?? null
       }
     });
+    /* only its own regiment can follow as an Entourage, and only if that regiment has not activated yet */
     if (u.side === ME)
       toast(
         'The ' +
           u.charName +
-          ' activated. If your next card is ' +
-          u.name +
-          ', activate it as an Entourage now.'
+          ' activated.' +
+          (!u.activated && !noEntourage(u)
+            ? ' If your next card is ' + (u.short || u.name) + '’s, it can follow now as its Entourage.'
+            : '')
       );
     render();
   } catch (e) {
@@ -141,7 +143,8 @@ function charActivate(id, card) {
 
 function renderCharPanel() {
   const box = $('c-char');
-  if (!charAct || selId !== charAct.id) {
+  /* in the dock it shows whichever regiment is looked at; on the card only on its own regiment */
+  if (!charAct || !byId(charAct.id) || (selId !== charAct.id && !box.closest('#dock'))) {
     box.hidden = true;
     return;
   }
@@ -155,15 +158,17 @@ function renderCharPanel() {
   duelBox(u, box);
   supCharBox(u, box);
   const row0 = document.createElement('div');
-  row0.className = 'row';
+  row0.className = 'row ch-row';
   const pass = document.createElement('button');
   pass.type = 'button';
   pass.className = 'btn ghost';
+  pass.id = 'ch-pass';
   pass.textContent = 'Pass (no action)';
   pass.onclick = () => charCommit(charAct.id, { note: 'No action.' });
   const cl = document.createElement('button');
   cl.type = 'button';
   cl.className = 'btn ghost';
+  cl.id = 'ch-cancel';
   cl.textContent = 'Cancel';
   cl.onclick = () => {
     charAct = null;
@@ -174,6 +179,7 @@ function renderCharPanel() {
     const ra = document.createElement('button');
     ra.type = 'button';
     ra.className = 'btn';
+    ra.id = 'ch-rally';
     ra.textContent = 'Rally the regiment';
     ra.title = 'Uses the character’s action: the regiment is no longer Broken, straight away.';
     ra.onclick = () => {

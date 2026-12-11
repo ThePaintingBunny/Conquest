@@ -18,7 +18,7 @@ function renderActionBar() {
   }
   const u = act && byId(act.id);
   /* the command dock under the table carries these buttons while it shows */
-  const on = !!u && !document.body.classList.contains('mm-on') && !dockOn();
+  const on = !!u && dockMine() && !document.body.classList.contains('mm-on') && !dockOn();
   bar.hidden = !on;
   fitSide();
   document.body.classList.toggle('has-actbar', on);

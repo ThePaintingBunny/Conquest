@@ -7,8 +7,8 @@
  * the actions done so far. The dock's buttons press the regiment card's own buttons, so each is wired in one place.
  * Number keys 1–9 start the action on that tile; Enter finishes the action, or ends the activation.
  *
- * In this file: DOCK_ICO, dockOn(), dockTiles(), dockDraw(), dockDrawTiles(), dockBtn(), renderDock(),
- *   dockKeys(), dockBuilder()
+ * In this file: DOCK_ICO, dockMine(), dockFree(), dockChar(), dockCharHome, dockCharPark(), dockOn(),
+ *   dockTiles(), dockDraw(), dockDrawTiles(), dockBtn(), renderDock(), dockKeys(), dockBuilder()
  */
 
 /* an icon for each kind of action */
@@ -43,11 +43,51 @@ const DOCK_ICO = {
   trample: 'spark'
 };
 
+/* is the activation running now ours to play (not the built-in opponent's, nor the other player's)? */
+function dockMine() {
+  if (!state || aiBusy) return false;
+  if (SBX()) return true;
+  return PVP() ? myTurnPvp() : state.turn === HU;
+}
+
+/* the dock can show something only outside the builders, the menu and replays */
+function dockFree() {
+  return (
+    !mapEdit &&
+    !scenEdit &&
+    !document.body.classList.contains('mm-on') &&
+    !document.body.classList.contains('replaying')
+  );
+}
+
+/* the character whose own activation is running (ours), or null */
+function dockChar() {
+  const u = charAct && byId(charAct.id);
+  return u && dockFree() && dockMine() ? u : null;
+}
+
+/* the character panel lives on the regiment card; while its activation runs it moves into the dock */
+let dockCharHome = null;
+function dockCharPark(into) {
+  const box = $('c-char');
+  if (!box) return;
+  if (into) {
+    if (box.parentNode === into) return;
+    if (!dockCharHome) dockCharHome = { p: box.parentNode, n: box.nextSibling };
+    into.append(box);
+  } else if (dockCharHome && box.parentNode !== dockCharHome.p) {
+    const { p, n } = dockCharHome;
+    if (n && n.parentNode === p) p.insertBefore(box, n);
+    else p.append(box);
+  }
+}
+
 /* is the dock showing an activation (a regiment of ours is activating and is the one looked at)? */
 function dockOn() {
   const u = act && byId(act.id);
   return (
     !!u &&
+    dockMine() &&
     selId === act.id &&
     !mapEdit &&
     !scenEdit &&
@@ -153,7 +193,9 @@ function renderDock() {
     dockBuilder();
     return;
   }
-  const on = dockOn(),
+  const chU = dockChar();
+  if (!chU) dockCharPark(null);
+  const on = !chU && dockOn(),
     chg = $('c-chg'),
     ctl = $('c-ctl'),
     cur = $('c-cur'),
@@ -161,6 +203,7 @@ function renderDock() {
   /* in a game the dock keeps its place under the table, so the table does not change size between activations */
   const game =
     on ||
+    !!chU ||
     (!!state &&
       (tbInTop() || tfInPanel()) &&
       (state.step || 'activations') === 'activations' &&
@@ -171,6 +214,7 @@ function renderDock() {
   const was = !dock.hidden;
   dock.hidden = !game;
   document.body.classList.toggle('has-dock', on);
+  document.body.classList.toggle('dk-char', !!chU);
   document.body.classList.toggle('dk-cur', running);
   if (!on) document.body.classList.remove('dk-draw', 'dk-panel');
   /* the running action's own controls come into the dock, and go back to the card afterwards */
@@ -185,13 +229,28 @@ function renderDock() {
     dock.append(foot);
   }
   who.innerHTML = '';
-  [...main.children].forEach(k => !k.classList.contains('dk-ctl') && k !== chg && k.remove());
+  [...main.children].forEach(
+    k => !k.classList.contains('dk-ctl') && k !== chg && k.id !== 'c-char' && k.remove()
+  );
   if (!running) {
     const row = main.querySelector('.dk-ctl');
     if (row) row.remove();
   }
   foot.innerHTML = '';
   if (!game) return;
+  /* a character's own activation: its abilities, duels and spells in the middle, Pass and Cancel on the right */
+  if (chU) {
+    who.append(
+      bEl('div', { className: 'dk-k', textContent: 'Character activation' }),
+      bEl('div', { className: 'dk-n', textContent: chU.charName }),
+      bEl('div', { className: 'dk-c', textContent: 'with ' + (chU.short || chU.name) })
+    );
+    dockCharPark(main);
+    if ($('ch-rally')) foot.append(dockBtn('ch-rally', 'Rally the regiment', ''));
+    foot.append(dockBtn('ch-pass', 'Pass (no action)', 'gold'), dockBtn('ch-cancel', 'Cancel', 'ghost'));
+    if (was !== game) requestAnimationFrame(fitBoard);
+    return;
+  }
   if (!on) {
     const mine = state.turn === HU || SBX(),
       a = act && byId(act.id);
@@ -206,7 +265,9 @@ function renderDock() {
       })
     );
     const idle = bEl('div', { className: 'dk-idle' });
-    if (a) {
+    if (a && !dockMine()) {
+      idle.append(bEl('span', { textContent: N(a.side) + ' are activating ' + (a.short || a.name) + '.' }));
+    } else if (a) {
       idle.append(bEl('span', { textContent: (a.short || a.name) + ' is activating.' }));
       const bk = bEl('button', { type: 'button', className: 'btn', textContent: 'Back to ' + (a.short || a.name) });
       bk.onclick = () => {
@@ -410,7 +471,8 @@ function dockBuilder() {
     main = $('dock-main'),
     who = $('dock-who');
   if (!dock || !main || !who) return;
-  document.body.classList.remove('has-dock', 'dk-cur', 'dk-draw', 'dk-panel');
+  document.body.classList.remove('has-dock', 'dk-cur', 'dk-draw', 'dk-panel', 'dk-char');
+  dockCharPark(null);
   const was = !dock.hidden;
   dock.hidden = false;
   who.innerHTML = '';

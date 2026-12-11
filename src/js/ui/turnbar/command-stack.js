@@ -127,7 +127,7 @@ function regBrief(u) {
 
 function huCardChoices() {
   if (!state || (state.step || 'activations') !== 'activations' || state.turn !== HU) return null;
-  if (act || aiBusy || SBX()) return null;
+  if (act || charAct || aiBusy || SBX()) return null;
   /* no Command Stack cards left: the Strategic Stack card is offered on its own */
   if (!huStackOn() && !(huHeldOk() && PS().huHeld && (state.step || 'activations') === 'activations'))
     return null;

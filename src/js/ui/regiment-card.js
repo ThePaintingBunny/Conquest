@@ -354,6 +354,25 @@ function renderCard() {
     $('c-cur').hidden = true;
     return;
   }
+  /* a character's activation is running: it is played in the dock, and nothing else starts until it ends */
+  if (charAct && !inAct) {
+    const cu = byId(charAct.id);
+    $('c-act-h').textContent = 'Activation';
+    $('c-cur').hidden = true;
+    startBox.appendChild(
+      ptext(
+        cu
+          ? 'The ' +
+              cu.charName +
+              ' is activating' +
+              (cu.id === u.id ? '' : ' (with ' + (cu.short || cu.name) + ')') +
+              '. Act or pass in the bar under the table, or cancel it there.'
+          : 'A character is activating.',
+        'hint'
+      )
+    );
+    return;
+  }
   if (!inAct) {
     $('c-act-h').textContent = 'Activation';
     $('c-cur').hidden = true;
@@ -442,9 +461,7 @@ function renderCard() {
               cardIdeal(top) +
               ' Ideal Card' +
               (yMatch(u, cardIdeal(top)) ? ' (matches: ' + IDEAL[cardIdeal(top)][0] + ')' : '')
-            : top !== 'u:' + u.id
-              ? ' (with the ' + cardName(top) + ' card)'
-              : '';
+            : '';
         /* an Entourage activation is optional: offer it next to a normal activation */
         if (ent) {
           const be = document.createElement('button');
