@@ -90,10 +90,13 @@ const MOTL = {
 
 async function supMotl(side, picks) {
   let units = state.units;
-  const lines = [];
+  const lines = [],
+    done = {};
+  /* two different regiments, one benefit each: a regiment named twice keeps only its first benefit */
   picks.forEach(([id, b]) => {
     const u = units.find(x => x.id === id);
-    if (!u || !MOTL[b]) return;
+    if (!u || !MOTL[b] || done[id]) return;
+    done[id] = true;
     let y;
     if (b === 'Memories of Old') {
       const m = memOf(u);
@@ -292,6 +295,17 @@ function supChoiceBar(add, mk, me, info) {
     supPickRedraw();
     return false;
   }
+  /* the second of two regiment selects cannot name the first one's regiment */
+  const apart = (a, b) => {
+    const sync = () => {
+      if (b.value && b.value === a.value) b.value = '';
+      [...b.options].forEach(o => (o.disabled = !!o.value && o.value === a.value));
+      supPickRedraw();
+    };
+    a.addEventListener('change', sync);
+    b.addEventListener('change', sync);
+    sync();
+  };
   /* a regiment select whose choice is outlined on the table */
   const pick = (s, label) => {
     supPicks.push({ sel: s, label });
@@ -352,6 +366,7 @@ function supChoiceBar(add, mk, me, info) {
     info.textContent = 'First Born of War: choose two friendly regiments to become Awakened this round.';
     const a = pick(mkSel('First regiment', mine), () => 'Awakened'),
       b = pick(mkSel('Second regiment', mine, 'none'), () => 'Awakened');
+    apart(a, b);
     add(
       mk('Awaken them', () =>
         supFirstBorn(
@@ -363,7 +378,8 @@ function supChoiceBar(add, mk, me, info) {
     return true;
   }
   if (c === 'motl') {
-    info.textContent = 'Master of the Legions: up to two Legion regiments each gain one benefit this round.';
+    info.textContent =
+      'Master of the Legions: up to two different Legion regiments each gain one benefit this round (the benefits may differ).';
     const L = mine.filter(u => supRoles(u).includes('The Legion'));
     const rows = [0, 1].map(i => {
       const s = mkSel('Legion regiment ' + (i + 1), L, i ? 'none' : null);
@@ -380,6 +396,7 @@ function supChoiceBar(add, mk, me, info) {
       add(b);
       return [s, b];
     });
+    apart(rows[0][0], rows[1][0]);
     add(
       mk('Apply', () =>
         supMotl(
