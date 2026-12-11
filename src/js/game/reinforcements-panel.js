@@ -19,92 +19,105 @@ function reinfPanel(side, G, auto, noL, mine) {
     if (!dg) {
       dg = document.createElement('dialog');
       dg.id = 'rf-dlg';
-      dg.className = 'en-dlg set-dlg';
       dg.setAttribute('aria-labelledby', 'rf-h');
       document.body.appendChild(dg);
       dg.addEventListener('cancel', e => e.preventDefault());
     }
+    dg.className = 'en-dlg rf-dlg';
+    dg.style.setProperty('--fac', facColor(N(side)));
     const R = state.round || 1;
     dg.innerHTML = '';
-    const head = bEl('div', { className: 'en-head' });
-    head.append(bEl('h2', { id: 'rf-h', textContent: 'Reinforcements · ' + N(side) + ' · Round ' + R }));
-    dg.append(head);
-    const body = bEl('div', { className: 'set-body' });
+    dg.append(
+      bEl('div', { className: 'rf-head' }, [
+        bEl('div', { className: 'rf-k', textContent: 'Reinforcements · Round ' + R }),
+        bEl('h2', { id: 'rf-h', textContent: N(side) }),
+        bEl('p', {
+          className: 'rf-sub',
+          textContent:
+            'Each regiment in reserve rolls one die, by weight class. A die that rolls the number shown or less lets one regiment of that class arrive.'
+        })
+      ])
+    );
+    const body = bEl('div', { className: 'rf-body' });
     dg.append(body);
     const picks = new Map(),
       need = [];
-    body.append(
-      ptext(
-        'Regiments in reserve roll one die each, by weight class. A die succeeds on the number shown or less; each success lets one regiment of that class arrive.'
-      )
-    );
+    const card = (title, extra) => {
+      const c = bEl('section', { className: 'rf-card' });
+      c.append(bEl('div', { className: 'rf-ch' }, [bEl('h3', { textContent: title })].concat(extra || [])));
+      body.append(c);
+      return c;
+    };
+    const row = (name, tag, cls) =>
+      bEl('div', { className: 'rf-row' }, [
+        bEl('span', { className: 'rf-nm', textContent: name }),
+        tag ? bEl('span', { className: 'rf-tag ' + (cls || ''), textContent: tag }) : ''
+      ]);
     if (auto.length) {
-      const sec = bEl('div', { className: 'rf-sec' });
-      sec.append(bEl('h3', { textContent: 'Arrive without a roll' }));
-      const ul = bEl('ul', { className: 'rf-ul' });
-      auto.forEach(t => ul.append(bEl('li', { textContent: t })));
-      sec.append(ul);
-      body.append(sec);
+      const c = card('Arrive without a roll');
+      auto.forEach(t => {
+        const m = String(t).match(/^(.*?)\s+arrives(?:\s*\((.+)\))?\.?$/);
+        c.append(m ? row(m[1], m[2] ? 'Arrives · ' + m[2] : 'Arrives', 'ok') : row(t, '', ''));
+      });
     }
     G.forEach((g, gi) => {
-      const sec = bEl('div', { className: 'rf-sec' }),
-        n = g.units.length,
+      const n = g.units.length,
         succ = g.dice.filter(v => v <= g.need).length;
-      sec.append(bEl('h3', { textContent: g.cls + ' regiments (' + n + ')' }));
-      sec.append(ptext('Round ' + R + ': each die succeeds on ' + g.need + ' or less.'));
+      const c = card(g.cls + ' regiments', [
+        bEl('span', { className: 'rf-pill', textContent: 'succeeds on ' + g.need + ' or less' }),
+        bEl('span', {
+          className: 'rf-pill ' + (succ ? 'ok' : 'no'),
+          textContent: succ + ' of ' + n + (succ >= n ? ' · all arrive' : !succ ? ' · none arrive' : ' arrive')
+        })
+      ]);
       const dr = bEl('div', { className: 'drow' });
       g.dice.forEach((v, i) =>
         dr.append(dieMini(v, v <= g.need ? 'hit' : 'miss', 'rf' + R + side + gi + '-' + i + '-' + v))
       );
-      sec.append(dr);
-      g.notes.forEach(t => sec.append(ptext(t)));
-      sec.append(
-        bEl('p', {
-          className: 'rf-res ' + (succ ? 'ok' : 'no'),
-          textContent:
-            succ +
-            ' of ' +
-            n +
-            ' succeed' +
-            (succ >= n ? ': all arrive.' : !succ ? ': none arrive this round.' : ': ' + succ + ' may arrive.')
-        })
-      );
-      const ul = bEl('ul', { className: 'rf-ul' });
+      c.append(dr);
+      g.notes.forEach(t => c.append(ptext(t)));
       if (succ >= n || !succ) {
         picks.set(g, succ ? g.units.slice() : []);
-        g.units.forEach(u =>
-          ul.append(bEl('li', { textContent: rfName(u) + (succ ? ' arrives' : ' stays in reserve') }))
-        );
-        sec.append(ul);
+        g.units.forEach(u => c.append(row(rfName(u), succ ? 'Arrives' : 'Stays in reserve', succ ? 'ok' : 'no')));
       } else if (mine) {
-        const sel = new Set();
+        /* choose which ones arrive: click a regiment to pick it */
+        const sel = new Set(),
+          cnt = bEl('p', { className: 'rf-cnt' });
+        const show = () =>
+          (cnt.textContent =
+            'Choose ' + succ + ' to arrive · ' + sel.size + ' of ' + succ + ' chosen' + (sel.size === succ ? ' ✓' : ''));
         need.push(() => sel.size === succ);
-        sec.append(ptext('Choose the ' + succ + ' that arrive' + (succ === 1 ? 's' : '') + ':'));
+        c.append(cnt);
         g.units.forEach(u => {
-          const l = bEl('label', { className: 'set-row' });
-          const c = bEl('input', { type: 'checkbox' });
-          c.onchange = () => {
-            if (c.checked) {
+          const b = bEl('button', { type: 'button', className: 'rf-row rf-pick' }, [
+            bEl('span', { className: 'rf-box' }),
+            bEl('span', { className: 'rf-nm', textContent: rfName(u) }),
+            bEl('span', {
+              className: 'rf-meta',
+              textContent: (u.cls || '') + (u.points ? ' · ' + u.points + ' pts' : '')
+            })
+          ]);
+          b.setAttribute('aria-pressed', 'false');
+          b.onclick = () => {
+            if (sel.has(u)) sel.delete(u);
+            else {
               if (sel.size >= succ) {
-                c.checked = false;
+                toast('Only ' + succ + ' can arrive. Untick one first.');
                 return;
               }
               sel.add(u);
-            } else sel.delete(u);
+            }
+            b.setAttribute('aria-pressed', String(sel.has(u)));
             picks.set(
               g,
               g.units.filter(x => sel.has(x))
             );
+            show();
             upd();
           };
-          l.append(
-            c,
-            bEl('span', {
-              textContent: rfName(u) + ' · ' + (u.cls || '') + (u.points ? ' · ' + u.points + ' pts' : '')
-            })
-          );
-          sec.append(l);
+          c.append(b);
         });
+        show();
         picks.set(g, []);
       } else {
         const pk = g.units
@@ -113,36 +126,28 @@ function reinfPanel(side, G, auto, noL, mine) {
           .slice(0, succ);
         picks.set(g, pk);
         g.units.forEach(u =>
-          ul.append(
-            bEl('li', {
-              textContent: rfName(u) + (pk.includes(u) ? ' arrives (chosen)' : ' stays in reserve')
-            })
-          )
+          c.append(row(rfName(u), pk.includes(u) ? 'Arrives · chosen' : 'Stays in reserve', pk.includes(u) ? 'ok' : 'no'))
         );
-        sec.append(ul);
       }
-      body.append(sec);
     });
     if (noL.length) {
-      const sec = bEl('div', { className: 'rf-sec' });
-      sec.append(bEl('h3', { textContent: 'Cannot arrive yet' }));
-      const ul = bEl('ul', { className: 'rf-ul' });
-      noL.forEach(u =>
-        ul.append(
-          bEl('li', {
-            textContent:
-              rfName(u) +
-              ' · ' +
-              (/Heavy/.test(u.cls || '')
-                ? 'Heavy regiments cannot roll before round 3'
-                : 'Medium regiments cannot roll before round 2')
-          })
-        )
-      );
-      sec.append(ul);
-      body.append(sec);
+      /* grouped by when they may roll, instead of the same reason on every line */
+      const c = card('Not yet');
+      [
+        ['Medium', 'Medium regiments roll from round 2', u => !/Heavy/.test(u.cls || '')],
+        ['Heavy', 'Heavy regiments roll from round 3', u => /Heavy/.test(u.cls || '')]
+      ].forEach(([k, t, f]) => {
+        const L = noL.filter(f);
+        if (!L.length) return;
+        c.append(
+          bEl('div', { className: 'rf-wait' }, [
+            bEl('span', { className: 'rf-wt', textContent: t }),
+            bEl('div', { className: 'rf-chips' }, L.map(u => bEl('span', { className: 'rf-chip', textContent: rfName(u) })))
+          ])
+        );
+      });
     }
-    const go = bEl('button', { type: 'button', className: 'btn' });
+    const go = bEl('button', { type: 'button', className: 'btn gold' });
     const upd = () => {
       const ok = need.every(f => f());
       go.disabled = !ok;
@@ -153,7 +158,10 @@ function reinfPanel(side, G, auto, noL, mine) {
       done(picks);
     };
     upd();
-    body.append(bEl('div', { className: 'row' }, [go]));
+    dg.append(bEl('div', { className: 'rf-foot' }, [go]));
     dg.showModal();
+    try {
+      go.focus();
+    } catch (e) {}
   });
 }

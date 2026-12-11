@@ -1190,3 +1190,182 @@ button.ab-ck:hover {
   border-style: dashed;
 }
 .ab-wb.ab-pickable { cursor: pointer; }
+
+/* ---- the Reinforcement results: a header, cards for each weight class, Continue at the foot ---- */
+.en-dlg.rf-dlg {
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(760px, calc(100vh - 48px));
+  padding: 0;
+  border-radius: 12px;
+  border-top: 3px solid var(--fac, var(--gold));
+  overflow: hidden;
+}
+.en-dlg.rf-dlg[open] {
+  display: flex;
+  flex-direction: column;
+}
+.rf-dlg .rf-head {
+  padding: 18px 22px 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fac, var(--gold)) 16%, transparent), transparent);
+  border-bottom: 1px solid var(--line);
+}
+.rf-dlg .rf-k {
+  font-family: var(--display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.rf-dlg .rf-head h2 {
+  margin: 2px 0 4px;
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+}
+.rf-dlg .rf-sub {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.rf-dlg .rf-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rf-dlg .rf-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--panel) 85%, var(--line));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rf-dlg .rf-ch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rf-dlg .rf-ch h3 {
+  margin: 0 auto 0 0;
+  font-size: 15px;
+}
+.rf-dlg .rf-pill {
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.rf-dlg .rf-pill.ok {
+  color: #9fd89f;
+  border-color: color-mix(in srgb, #7fc97f 50%, transparent);
+}
+.rf-dlg .rf-pill.no {
+  color: #f0a0a0;
+  border-color: color-mix(in srgb, #e57373 50%, transparent);
+}
+.rf-dlg .drow {
+  margin: 2px 0;
+}
+.rf-dlg .drow .md {
+  width: 34px;
+  height: 34px;
+}
+.rf-dlg .rf-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.14);
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  border: 1px solid transparent;
+}
+.rf-dlg .rf-nm {
+  flex: 1;
+  min-width: 0;
+}
+.rf-dlg .rf-tag {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.rf-dlg .rf-tag.ok {
+  color: #9fd89f;
+}
+.rf-dlg .rf-tag.no {
+  color: var(--muted);
+}
+.rf-dlg .rf-cnt {
+  margin: 2px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-ink, var(--gold));
+}
+.rf-dlg .rf-pick {
+  cursor: pointer;
+}
+.rf-dlg .rf-pick:hover {
+  border-color: var(--gold);
+}
+.rf-dlg .rf-pick[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.rf-dlg .rf-box {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 2px solid var(--muted);
+  border-radius: 4px;
+}
+.rf-dlg .rf-pick[aria-pressed='true'] .rf-box {
+  border-color: var(--gold);
+  background: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--panel);
+}
+.rf-dlg .rf-meta {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rf-dlg .rf-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.rf-dlg .rf-wait + .rf-wait {
+  margin-top: 6px;
+}
+.rf-dlg .rf-wt {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.rf-dlg .rf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rf-dlg .rf-chip {
+  font-size: 12.5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--line);
+}
+.rf-dlg .rf-foot {
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+}
