@@ -815,7 +815,8 @@ textarea {
   cursor: pointer;
   color: var(--muted);
 }
-.combat.busy:not(.hu-roll) button,
+/* while the opponent plays, the combat panel is to watch, except Continue on a result waiting for you */
+.combat.busy:not(.hu-roll) button:not(.cb-ack),
 .combat.busy:not(.hu-roll) input {
   pointer-events: none;
   opacity: 0.55;
