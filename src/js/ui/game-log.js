@@ -10,9 +10,9 @@
  * scores (zone change, threat, exposure, progress). Exported as one JSON file with the game log and a picture of
  * the board at the start of each round, for reviewing and tuning the opponent.
  *
- * In this file: gameLog, botTrace, glogSeen, glogStep, glogRound, glogOpen, glogLoad(), glogSave(),
- *   glogAdd(), botTraceAdd(), glogBoard(), glogWatch(), glogText(), glogDownload(), glogStamp(),
- *   glogPanel()
+ * In this file: gameLog, botTrace, glogSeen, glogStep, glogRound, glogOpen, glogPendUndo, glogUndone(),
+ *   glogSide(), glogLoad(), glogSave(), glogAdd(), botTraceAdd(), glogBoard(), glogWatch(), glogText(),
+ *   glogDownload(), glogStamp(), glogPanel()
  */
 
 let gameLog = null,
@@ -20,7 +20,21 @@ let gameLog = null,
   glogSeen = null,
   glogStep = null,
   glogRound = null,
-  glogOpen = false;
+  glogOpen = false,
+  glogPendUndo = null;
+
+/* "Go back to before this": the next board is an earlier one */
+function glogUndone(label) {
+  glogPendUndo = String(label || 'changes');
+}
+
+/* whose line it is: the title starts with the army's name ("Nords · Raiders"); otherwise whose turn it is */
+function glogSide(title) {
+  const t = String(title || '');
+  if (t.startsWith(N('cs') + ' ·') || t.startsWith(N('cs') + ' (')) return 'cs';
+  if (t.startsWith(N('nord') + ' ·') || t.startsWith(N('nord') + ' (')) return 'nord';
+  return (state && state.turn) || null;
+}
 
 function glogLoad() {
   if (gameLog) return;
@@ -106,6 +120,15 @@ function glogWatch() {
         `${N('cs')} against ${N('nord')} · ${scenOf().name}` + (PVP() ? ' · online' : ' · against ' + N(AI))
     });
   }
+  if (glogPendUndo !== null) {
+    /* a step back: one line saying so; what the earlier board shows again is not new */
+    glogAdd({ kind: 'undo', title: 'Went back', text: 'Undone: ' + glogPendUndo });
+    if (!PVP()) botTraceAdd({ k: 'undo', label: glogPendUndo });
+    glogPendUndo = null;
+    glogSeen = key;
+    glogRound = state.round;
+    return;
+  }
   if (glogSeen === null) {
     /* first look after loading the page: what is showing now was logged before */
     glogSeen = key;
@@ -133,7 +156,7 @@ function glogWatch() {
     if (state.lastTitle || state.lastText)
       glogAdd({
         kind: 'act',
-        side: state.turn || null,
+        side: glogSide(state.lastTitle),
         title: state.lastTitle || '',
         text: state.lastText || ''
       });
@@ -153,6 +176,7 @@ function glogText() {
       const tm = new Date(e.t).toTimeString().slice(0, 8);
       if (e.kind === 'round' || e.kind === 'start' || e.kind === 'end')
         return `\n== ${e.title}${e.text ? ' · ' + e.text : ''} (${tm})`;
+      if (e.kind === 'undo') return `[R${e.r} ${tm}] ↩ ${e.title}: ${e.text}`;
       return `[R${e.r} ${tm}] ${e.title}${e.text ? ': ' + e.text : ''}`;
     })
     .join('\n')

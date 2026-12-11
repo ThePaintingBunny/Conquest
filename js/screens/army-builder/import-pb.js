@@ -15,8 +15,8 @@
  *    * Thorakites (4) [170]: Minotaur Thyrean Auxiliary
  *    * War Chariots (Flogobollon//Skorpios) (2) [270]: Skorpios (2)
  *
- * In this file: pbNorm(), pbItems(), pbLooks(), pbMatch(), pbParse(), pbImport(), abImportNote,
- *   pbDialog(), pbToList()
+ * In this file: pbNorm(), pbItems(), pbJoin(), pbLooks(), pbMatch(), pbParse(), pbImport(),
+ *   abImportNote, pbDialog(), pbToList()
  */
 
 /* letters and digits only, lower case, without accents: for matching names */
@@ -44,7 +44,37 @@ function pbItems(t) {
     } else cur += ch;
   }
   out.push(cur);
-  return out.map(x => x.trim()).filter(Boolean);
+  return pbJoin(out.map(x => x.trim()).filter(Boolean));
+}
+
+/* names that contain a comma ("Anastegma, Brand of the Faithless", "Vinda, the Dancer"): the split cut them in two,
+   so put the pieces back together when they make one of these names */
+function pbJoin(L) {
+  const C = new Set();
+  try {
+    Object.values(UPG || {}).forEach(f =>
+      ((f && f.list) || []).forEach(x => /,/.test(x[1]) && C.add(pbNorm(x[1])))
+    );
+  } catch (e) {}
+  if (!C.size) return L;
+  const out = [];
+  for (let i = 0; i < L.length; i++) {
+    /* the longest run of pieces from here that is exactly one of those names */
+    let best = -1,
+      t = L[i];
+    for (let j = i + 1; j < L.length; j++) {
+      t += ', ' + L[j];
+      const k = pbNorm(t);
+      if (C.has(k)) best = j;
+      if (![...C].some(n => n.startsWith(k))) break;
+    }
+    if (best < 0) out.push(L[i]);
+    else {
+      out.push(L.slice(i, best + 1).join(', '));
+      i = best;
+    }
+  }
+  return out;
 }
 
 /* does this text look like a Para Bellum app export */

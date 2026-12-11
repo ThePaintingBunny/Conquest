@@ -268,6 +268,8 @@ async function runAITurn() {
     return;
   }
   aiBusy = true;
+  /* before its card is drawn: a reload half-way through this turn puts everything back and the turn plays again */
+  actSnapSave('ai', null);
   render();
   const report = [];
   try {
@@ -373,6 +375,7 @@ async function runAITurn() {
     cb = null;
   }
   aiBusy = false;
+  actSnapClear('ai');
   bannerHide();
   aiStatus('');
   showReport(report);

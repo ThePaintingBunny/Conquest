@@ -17,6 +17,7 @@ function startActivation(id, source, card) {
   }
   const u = base(id),
     G = geom(u);
+  actSnapSave('reg', id);
   const entering = !u.onTable;
   act = {
     id,

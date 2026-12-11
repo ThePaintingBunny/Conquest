@@ -731,6 +731,10 @@ function logUndo(key, label) {
   act = null;
   cb = null;
   const p = logAppend(null, { k: 'undo', to, l: 'Undone: ' + (label || 'changes') });
+  /* the game log notes the step back, instead of listing the earlier lines that show again as new */
+  try {
+    glogUndone(label || 'changes');
+  } catch (e) {}
   logRebuild();
   logEmit();
   return p;

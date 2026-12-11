@@ -558,8 +558,7 @@ function chBtn(text, cls, fn) {
 }
 
 function chCancel() {
-  charAct = null;
-  render();
+  charAbort();
 }
 
 /* number keys pick the action on that tile; Enter finishes the action, or ends the activation */

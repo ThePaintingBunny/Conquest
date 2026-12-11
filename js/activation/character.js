@@ -10,6 +10,7 @@ async function charCommit(id, extra) {
   extra = extra || {};
   const cUsed = (charAct && charAct.card) || null;
   charAct = null;
+  actSnapClear('char');
   if (!db) {
     toast('The board is read-only in this view.');
     return;
@@ -136,6 +137,7 @@ function charActivate(id, card) {
     toast('It is not your turn.');
     return;
   }
+  actSnapSave('char', id);
   charAct = { id, spell: 0, target: null, rolls: null, card: card || null };
   selId = id;
   render();
@@ -233,10 +235,7 @@ function renderCharPanel() {
   cl.className = 'btn ghost';
   cl.id = 'ch-cancel';
   cl.textContent = 'Cancel';
-  cl.onclick = () => {
-    charAct = null;
-    render();
-  };
+  cl.onclick = () => charAbort();
   /* a Broken regiment: the character may use its action to Rally it */
   if ((base(charAct.id).effects || []).includes('Broken') && u.onTable) {
     const ra = document.createElement('button');

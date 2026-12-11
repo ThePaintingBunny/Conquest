@@ -173,5 +173,6 @@ async function saveActivation() {
     }
   });
   act = null;
+  actSnapClear('reg');
   render();
 }

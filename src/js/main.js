@@ -154,6 +154,8 @@
       render();
     } else if (prev && PVP()) renderDiff(prev);
     else render();
+    /* the first board after a (re)load: an activation this device left half-way is put back */
+    if (!prev) setTimeout(() => actSnapRecover().catch(() => {}), 400);
     /* online combat: the other side's step (its dice, its choice) arrived in the log */
     if (PVP() && state.cbBy && state.cbBy !== HU && (state.cbj || 'null') !== lastCbJson)
       onCombat({ by: state.cbBy, cb: state.cbj || 'null', pose: state.cbPose || 'null' });

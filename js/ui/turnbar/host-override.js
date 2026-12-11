@@ -177,7 +177,12 @@ function ovrPanel() {
         renderCombat();
       } catch (e) {}
       render();
-      toast('Cleared on this device.');
+      /* and undo what that stuck activation did half-way, if this device saw it start */
+      actSnapRecover()
+        .then(done => {
+          if (!done) toast('Cleared on this device.');
+        })
+        .catch(() => toast('Cleared on this device.'));
     })
   );
   row(
