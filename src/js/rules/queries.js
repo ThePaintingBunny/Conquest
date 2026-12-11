@@ -4,8 +4,8 @@
  * Short questions asked all over the code: does this regiment have a Draw Event, an upgrade, Trample,
  * Phalanx; is it Animate; does its army have a rule.
  *
- * In this file: drawHas(), isDrawAb(), isUpgAb(), hasDraw(), drawVal(), trampleX(), tramplePending(),
- *   frontFoes(), animate(), phalanx(), armyHas(), upgOf()
+ * In this file: drawHas(), isDrawAb(), isUpgAb(), hasDraw(), drawVal(), bastionOf(), trampleX(),
+ *   tramplePending(), frontFoes(), animate(), phalanx(), armyHas(), upgOf()
  */
 
 /* does the regiment's army list entry name this Draw Event (they are listed apart from its special rules) */
@@ -69,6 +69,21 @@ function drawVal(u, re) {
     if (m) v = Math.max(v, +m[1] || 0);
   });
   return v;
+}
+
+/* Bastion (X): the Draw Event (in its abilities or taken this activation) or a rule that grants it, such as the
+   Praetorian Guard's Memory of Old "Bastion (+1)" or Ancestors' Blessing "Bastion (1)"; a "+X" adds to any other */
+function bastionOf(u) {
+  if (!u) return 0;
+  let base = drawVal(u, /^Bastion\s*\((\d+)\)/),
+    plus = 0;
+  (RU(u) || []).concat(fx(u)).forEach(r => {
+    const s = String(r);
+    let m = s.match(/^Bastion\s*\(\+(\d+)\)/);
+    if (m) plus = Math.max(plus, +m[1]);
+    else if ((m = s.match(/^Bastion\s*\((\d+)\)/))) base = Math.max(base, +m[1]);
+  });
+  return base + plus;
 }
 
 function trampleX(u) {

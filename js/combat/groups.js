@@ -234,7 +234,7 @@ function defInfo(T, A, g) {
   let D = +s.D || 0;
   if (front && rh(RU(T), 'Shield') && !g.linebreaker && !T.garrison) D += 1;
   if (front && phalanx(T)) D += 1;
-  const bas = drawVal(T, /^Bastion\s*\((\d+)\)/);
+  const bas = bastionOf(T);
   if (bas && !g.linebreaker) D += bas;
   const red = Math.max(0, g.red - rx((T.rules || []).concat(fx(T)), 'Hardened'));
   D = Math.max(0, D - red);

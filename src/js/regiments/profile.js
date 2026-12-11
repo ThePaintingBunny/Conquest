@@ -152,7 +152,7 @@ function effStats(u) {
   const rr = RU(u);
   if (rh(rr, 'Shield') && !u.garrison) D += 1;
   if (phalanx(u)) D += 1;
-  const bas = drawVal(u, /^Bastion\s*\((\d+)\)/);
+  const bas = bastionOf(u);
   if (bas) D += bas;
   e.D = D;
   if (D !== (+S.D || 0)) why.D = 'from the front' + (bas ? ', with Bastion' : '');
