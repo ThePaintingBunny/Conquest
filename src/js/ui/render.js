@@ -370,6 +370,7 @@ function drawBoard() {
     .forEach(u => drawUnit(u, ug));
   try {
     drawActivationMarkers(ug);
+    supPickRedraw();
   } catch (e) {
     console.error(e);
   }

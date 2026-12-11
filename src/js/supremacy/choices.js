@@ -5,7 +5,8 @@
  * others) with their bar in the turn bar.
  *
  * In this file: supHregg(), supSacrifice(), MOTL, supMotl(), supFirstBorn(), LASTOR, lastorNeeded(),
- *   lastorSet(), supChoiceNeeded(), cdirNeeded(), supAiChoice(), supChoiceBar()
+ *   lastorSet(), supChoiceNeeded(), cdirNeeded(), supAiChoice(), supPicks, supPickRedraw(),
+ *   supChoiceBar()
  */
 
 /* activated parts that need a choice: Skývald's Hregg, Surrounded by Fear and Dead Men, Master of the Legions, First Born of War */
@@ -241,9 +242,63 @@ async function supAiChoice(side) {
   }
 }
 
+/* the regiments picked in the Supremacy choice bar, outlined on the table while the choice is open:
+   each entry is a regiment select and what to write beside the regiment */
+let supPicks = [];
+
+function supPickRedraw() {
+  const ug = $('units');
+  if (!ug) return;
+  const old = $('suppicks');
+  if (old) old.remove();
+  supPicks = supPicks.filter(p => p.sel.isConnected);
+  const seen = {};
+  const L = supPicks
+    .map(p => ({ u: p.sel.value && byId(p.sel.value), t: p.label() }))
+    .filter(o => o.u && o.u.onTable && !o.u.destroyed);
+  if (!L.length) return;
+  const g = el('g', { id: 'suppicks', 'pointer-events': 'none' }, ug);
+  L.forEach(({ u, t }) => {
+    const lines = (seen[u.id] = (seen[u.id] || []).concat(t));
+    if (lines.length > 1) {
+      const lab = g.querySelector('[data-id="' + u.id + '"] text');
+      if (lab) lab.textContent = lines.join(' · ');
+      return;
+    }
+    const P = grownPoly(corners(u), 0.6).map(q => [px(q[0]), py(q[1])]);
+    const w = el('g', { 'data-id': u.id, class: 'sp-pick' + (u.side === HU ? '' : ' foe') }, g);
+    el('polygon', { points: P.map(q => q.join(',')).join(' ') }, w);
+    /* a tag under the regiment (its name is above it) */
+    const cx = P.reduce((s, q) => s + q[0], 0) / P.length,
+      bot = Math.max(...P.map(q => q[1]));
+    el('rect', { class: 'sp-tag', x: cx - 40, y: bot + 4, width: 80, height: 16, rx: 8 }, w);
+    el('text', { x: cx, y: bot + 15.5, 'text-anchor': 'middle' }, w).textContent = t;
+  });
+  g.querySelectorAll('.sp-pick').forEach(w => {
+    const t = w.querySelector('text'),
+      r = w.querySelector('rect');
+    try {
+      const wd = t.getBBox().width + 14;
+      r.setAttribute('width', wd);
+      r.setAttribute('x', +t.getAttribute('x') - wd / 2);
+    } catch (e) {}
+  });
+}
+
 function supChoiceBar(add, mk, me, info) {
+  supPicks = [];
   const c = supChoiceNeeded(me);
-  if (!c) return false;
+  if (!c) {
+    supPickRedraw();
+    return false;
+  }
+  /* a regiment select whose choice is outlined on the table */
+  const pick = (s, label) => {
+    supPicks.push({ sel: s, label });
+    s.addEventListener('change', supPickRedraw);
+    return s;
+  };
+  setTimeout(supPickRedraw, 0);
   const R = srRnd(),
     mine = (state.units || []).filter(u => u.side === me && srAlive(u)),
     foes = (state.units || []).filter(u => u.side !== me && srAlive(u));
@@ -295,8 +350,8 @@ function supChoiceBar(add, mk, me, info) {
   }
   if (c === 'fb') {
     info.textContent = 'First Born of War: choose two friendly regiments to become Awakened this round.';
-    const a = mkSel('First regiment', mine),
-      b = mkSel('Second regiment', mine, 'none');
+    const a = pick(mkSel('First regiment', mine), () => 'Awakened'),
+      b = pick(mkSel('Second regiment', mine, 'none'), () => 'Awakened');
     add(
       mk('Awaken them', () =>
         supFirstBorn(
@@ -313,6 +368,8 @@ function supChoiceBar(add, mk, me, info) {
     const rows = [0, 1].map(i => {
       const s = mkSel('Legion regiment ' + (i + 1), L, i ? 'none' : null);
       const b = document.createElement('select');
+      pick(s, () => b.value);
+      b.addEventListener('change', supPickRedraw);
       b.setAttribute('aria-label', 'Benefit ' + (i + 1));
       Object.keys(MOTL).forEach(k => {
         const o = document.createElement('option');
@@ -335,7 +392,7 @@ function supChoiceBar(add, mk, me, info) {
   }
   if (c === 'hregg') {
     info.textContent = 'Skývald, Hregg: one enemy regiment suffers 5 unavoidable wounds (no Morale Tests).';
-    const s = mkSel('Hregg target', foes);
+    const s = pick(mkSel('Hregg target', foes), () => 'Hregg');
     add(
       mk('Strike', async () => {
         await putState({ sup: supMemo(me, { hrR: R }) });
@@ -354,7 +411,7 @@ function supChoiceBar(add, mk, me, info) {
       putState({ sup: supMemo(me, { sfR: R }) });
       return true;
     }
-    const s = mkSel('Regiment to sacrifice', L);
+    const s = pick(mkSel('Regiment to sacrifice', L), () => 'Sacrificed');
     add(
       mk('Sacrifice', async () => {
         await putState({ sup: supMemo(me, { sfR: R }) });

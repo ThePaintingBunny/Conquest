@@ -1706,3 +1706,27 @@ body.tf-panel #gp-body > .turnbar > .tf-row:not(.col-row) > .btn {
 body.dk-char .dock .dock-main {
   justify-content: flex-start;
 }
+
+/* regiments picked for a Supremacy choice (Master of the Legions and the like), outlined while the choice is open */
+.sp-pick polygon {
+  fill: color-mix(in srgb, #ffe07a 16%, transparent);
+  stroke: #ffe07a;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.sp-pick.foe polygon {
+  fill: color-mix(in srgb, #ff6b5a 16%, transparent);
+  stroke: #ff6b5a;
+}
+.sp-pick text {
+  font: 700 10.5px var(--ui, system-ui), sans-serif;
+  fill: #1d1708;
+}
+.sp-pick .sp-tag {
+  fill: #ffe07a;
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 1;
+}
+.sp-pick.foe .sp-tag {
+  fill: #ff9b8f;
+}
