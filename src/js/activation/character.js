@@ -144,7 +144,7 @@ function charActivate(id, card) {
 function renderCharPanel() {
   const box = $('c-char');
   /* in the dock it shows whichever regiment is looked at; on the card only on its own regiment */
-  if (!charAct || !byId(charAct.id) || (selId !== charAct.id && !box.closest('#dock'))) {
+  if (!charAct || !byId(charAct.id) || (selId !== charAct.id && !box.closest('#dock') && !dockChar())) {
     box.hidden = true;
     return;
   }
@@ -154,9 +154,42 @@ function renderCharPanel() {
     h = document.createElement('h3');
   h.textContent = u.charName + ' activation';
   box.appendChild(h);
-  charAbilBox(u, box);
-  duelBox(u, box);
-  supCharBox(u, box);
+  const sps = spellsOf(u, true),
+    lvl = magicLevel(u, true),
+    inDock = !!box.closest('#dock') || !!dockChar(),
+    canCast = sps.length > 0 && !!lvl && !!u.onTable;
+  /* in the dock: a Spellcasting tile, like a regiment's March; it opens the spells as tiles */
+  if (inDock && charAct.view === 'spells' && !canCast) charAct.view = null;
+  const spellsView = inDock && charAct.view === 'spells';
+  if (inDock && !spellsView && sps.length && lvl) {
+    const t = bEl('div', { className: 'dk-tiles ch-tiles' });
+    const b = bEl('button', { type: 'button', className: 'dk-t' }, [
+      bEl('span', { className: 'dk-ti' }, [icon('spark', 18) || '']),
+      bEl('span', { className: 'dk-tn', textContent: 'Spellcasting' }),
+      bEl('span', {
+        className: 'dk-ts',
+        textContent: u.onTable
+          ? 'Magic Level ' + lvl + ' · ' + sps.length + ' spell' + (sps.length === 1 ? '' : 's')
+          : 'Not on the table yet'
+      })
+    ]);
+    b.disabled = !u.onTable;
+    b.title = u.onTable ? 'Uses the character’s action' : 'Not on the table yet, so no spells can be cast.';
+    b.onclick = () => {
+      charAct.view = 'spells';
+      charAct.picked = null;
+      charAct.target = null;
+      charAct.rolls = null;
+      render();
+    };
+    t.appendChild(b);
+    box.appendChild(t);
+  }
+  if (!spellsView) {
+    charAbilBox(u, box);
+    duelBox(u, box);
+    supCharBox(u, box);
+  }
   const row0 = document.createElement('div');
   row0.className = 'row ch-row';
   const pass = document.createElement('button');
@@ -189,8 +222,28 @@ function renderCharPanel() {
     row0.append(ra);
   }
   row0.append(pass, cl);
-  const sps = spellsOf(u, true),
-    lvl = magicLevel(u, true);
+  if (inDock) {
+    if (spellsView) {
+      charAct.cast = charAct.cast || [];
+      charAct.ui = 'tiles';
+      charAct.onBack = () => {
+        charAct.view = null;
+        charAct.picked = null;
+        render();
+      };
+      spellBox(box, u, true, charAct, res => srCharCast(res));
+    } else if (!sps.length || !lvl)
+      box.appendChild(
+        ptext(
+          chAbil(u).length
+            ? 'No spells. Use an ability, or pass.'
+            : 'No spells to cast. Challenge a Duel if an enemy character is in contact, or pass.'
+        )
+      );
+    box.appendChild(row0);
+    return;
+  }
+  charAct.ui = null;
   if (sps.length && lvl) {
     if (!u.onTable) {
       box.appendChild(ptext('Not on the table yet, so no spells can be cast.'));

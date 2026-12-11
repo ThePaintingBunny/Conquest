@@ -12,7 +12,8 @@ function spellBox(box, u, asChar, ctx, onDone) {
     lvl = magicLevel(u, asChar);
   const ck = casterKey(u, asChar),
     C = CASTERS[ck] || {};
-  if (C.sch) {
+  /* in the tiles' spell view the School is already chosen (changing it would change the spells) */
+  if (C.sch && !(ctx.ui === 'tiles' && ctx.picked != null)) {
     const r = document.createElement('div');
     r.className = 'row';
     const lb = document.createElement('span');
@@ -70,6 +71,61 @@ function spellBox(box, u, asChar, ctx, onDone) {
     return false;
   }
   const castSoFar = ctx.cast || [];
+  const meta = s => {
+    const S = s.db || {};
+    return `${s.range === 0 ? 'Self' : s.range + '″'} · ${S.a === null ? 'automatic' : 'Attunement ' + (S.a === 'D' ? '= Defense' : s.att)}${s.scaling ? ' · Scaling' : ''}`;
+  };
+  /* tiles (the dock): first every spell as a tile with its range and what it does; a tile opens that spell with
+     its full text, its target and options, and the Cast button */
+  if (ctx.ui === 'tiles' && ctx.picked == null) {
+    if (ctx.onBack) {
+      const bk = bEl('button', { type: 'button', className: 'btn ghost sp-back', textContent: '← Back' });
+      bk.onclick = ctx.onBack;
+      box.appendChild(bk);
+    }
+    const g = bEl('div', { className: 'sp-tiles' });
+    sps.forEach((s, i) => {
+      const done = castSoFar.includes(s.name);
+      const b = bEl('button', { type: 'button', className: 'sp-tile' }, [
+        bEl('span', { className: 'sp-tn', textContent: s.name }),
+        bEl('span', { className: 'sp-tm', textContent: done ? 'Already cast this activation' : meta(s) }),
+        bEl('span', { className: 'sp-td', textContent: s.text || '' })
+      ]);
+      b.disabled = done;
+      b.title = s.name + ' (' + meta(s) + ')\n' + (s.text || '');
+      b.onclick = () => {
+        ctx.spell = i;
+        ctx.picked = i;
+        ctx.target = null;
+        ctx.rolls = null;
+        render();
+      };
+      g.appendChild(b);
+    });
+    box.appendChild(g);
+    spellView = null;
+    requestAnimationFrame(redrawSpellZone);
+    return false;
+  }
+  if (ctx.ui === 'tiles') {
+    const sp0 = sps[ctx.spell || 0];
+    const head = bEl('div', { className: 'sp-head' });
+    const bk = bEl('button', { type: 'button', className: 'btn ghost sp-back', textContent: '← All spells' });
+    /* once the dice are rolled the spell is chosen */
+    bk.disabled = !!ctx.rolls;
+    bk.onclick = () => {
+      ctx.picked = null;
+      ctx.target = null;
+      ctx.rolls = null;
+      render();
+    };
+    head.append(
+      bk,
+      bEl('strong', { className: 'sp-hn', textContent: sp0 ? sp0.name : '' }),
+      bEl('span', { className: 'sp-tm', textContent: sp0 ? meta(sp0) : '' })
+    );
+    box.appendChild(head);
+  }
   const sel = document.createElement('select');
   sel.setAttribute('aria-label', 'Spell');
   sps.forEach((s, i) => {
@@ -80,6 +136,7 @@ function spellBox(box, u, asChar, ctx, onDone) {
     sel.appendChild(o);
   });
   sel.value = String(ctx.spell || 0);
+  if (ctx.ui === 'tiles') sel.hidden = true;
   sel.onchange = () => {
     ctx.spell = +sel.value;
     ctx.target = null;
@@ -92,7 +149,7 @@ function spellBox(box, u, asChar, ctx, onDone) {
   /* show this spell's range and targets on the board */
   spellView = { uid: u.id, sp, ctx, asChar };
   requestAnimationFrame(redrawSpellZone);
-  box.appendChild(ptext(sp.text || ''));
+  box.appendChild(ptext(sp.text || '', ctx.ui === 'tiles' ? 'hint sp-full' : undefined));
   if (castSoFar.includes(sp.name)) {
     box.appendChild(ptext('Already cast this activation.', 'warn'));
     return false;

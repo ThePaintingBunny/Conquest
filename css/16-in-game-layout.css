@@ -1665,15 +1665,31 @@ body.tf-panel #gp-body > .turnbar > .tf-row:not(.col-row) > .btn {
   display: flex;
   flex-flow: row wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 8px 10px;
+}
+.dock #c-char[hidden] {
+  display: none;
 }
 .dock #c-char > * {
   margin: 0;
 }
-.dock #c-char > select,
+.dock #c-char > h3,
+.dock #c-char > .ch-row {
+  display: none;
+}
+.dock #c-char > .ch-tiles,
+.dock #c-char > .sp-tiles,
+.dock #c-char > .sp-head,
+.dock #c-char > p,
+.dock #c-char > .drow {
+  flex-basis: 100%;
+}
+.dock #c-char > .ch-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 190px));
+}
 .dock #c-char select {
   width: auto;
-  max-width: 300px;
+  max-width: 320px;
   height: 32px;
   padding-top: 2px;
   padding-bottom: 2px;
@@ -1683,28 +1699,81 @@ body.tf-panel #gp-body > .turnbar > .tf-row:not(.col-row) > .btn {
   padding-top: 0;
   padding-bottom: 0;
 }
-/* the controls first, in rows; what they do in one line of small print under them */
 .dock #c-char > p.hint {
-  order: 2;
-  flex: 1 1 40%;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.dock #c-char > p.sp-full {
+  color: var(--ink);
+  font-size: 13px;
+}
+/* the spells as tiles: name, range and Attunement, then what it does (cut to two lines; the spell's own view
+   has the full text) */
+.dock .sp-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 6px;
+}
+.dock .sp-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+  padding: 6px 10px;
+  font: inherit;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 80%, var(--line));
+  border: 1px solid color-mix(in srgb, var(--line) 60%, var(--muted));
+  border-radius: 8px;
+  cursor: pointer;
+  min-width: 0;
+}
+.dock .sp-tile:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+.dock .sp-tile:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.dock .sp-tn {
+  font-family: var(--display);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold-ink, var(--ink));
+}
+.dock .sp-tm {
+  font-size: 12px;
+  color: var(--gold);
+}
+.dock .sp-td {
   font-size: 12px;
   line-height: 1.3;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.dock #c-char > p.hint:has(+ div.row:not(.ch-row)) {
-  display: none;
+.dock .sp-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.dock #c-char[hidden] {
-  display: none;
+.dock .sp-hn {
+  font-family: var(--display);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
-.dock #c-char > h3,
-.dock #c-char > .ch-row {
-  display: none;
+.dock #c-char > .sp-back {
+  flex-basis: auto;
 }
-.dock #c-char p {
-  margin: 0;
-}
-body.dk-char .dock .dock-main {
-  justify-content: flex-start;
+/* while a character activates, the dock grows to fit its tiles instead of scrolling */
+body.g-frame.dk-char .leftcol > .dock {
+  height: auto;
+  min-height: 146px;
+  max-height: 340px;
 }
 
 /* regiments picked for a Supremacy choice (Master of the Legions and the like), outlined while the choice is open */

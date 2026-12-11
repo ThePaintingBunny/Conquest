@@ -248,7 +248,8 @@ function renderDock() {
     dockCharPark(main);
     if ($('ch-rally')) foot.append(dockBtn('ch-rally', 'Rally the regiment', ''));
     foot.append(dockBtn('ch-pass', 'Pass (no action)', 'gold'), dockBtn('ch-cancel', 'Cancel', 'ghost'));
-    if (was !== game) requestAnimationFrame(fitBoard);
+    /* the dock grows with the spell tiles, so the table is fitted again */
+    requestAnimationFrame(fitBoard);
     return;
   }
   if (!on) {
