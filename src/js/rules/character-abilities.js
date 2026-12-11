@@ -4,7 +4,8 @@
  * Which abilities a character can use, legal targets, using one, and the abilities box in the
  * activation panel.
  *
- * In this file: chAbil(), chTargets(), chWhy(), hurt(), useAbil(), charAbilBox()
+ * In this file: chAbil(), chTargets(), chWhy(), hurt(), useAbil(), charAbilBox(), chAbWhy(),
+ *   charDraws(), charAbilTiles()
  */
 
 function chAbil(u) {
@@ -330,4 +331,93 @@ function charAbilBox(u, box) {
     );
     A.forEach(a => box.appendChild(mk2(a)));
   }
+}
+
+/* why a character cannot use this ability now, in this activation ('' when it can) */
+function chAbWhy(u, a) {
+  const used = (charAct && charAct.used) || [];
+  return (
+    chWhy(u, a) ||
+    (used.includes(a.n) ? 'Already used' : '') ||
+    (a.order && used.some(n => /^Battlefield Order/.test(n)) ? 'One Battlefield Order per activation' : '') ||
+    (a.kind === 'action' && charAct && charAct.acted ? 'The character already used its action' : '')
+  );
+}
+
+/* the character's Draw Events (only while it is on the table) */
+function charDraws(u) {
+  return u && u.onTable ? chAbil(u).filter(a => a.kind === 'draw') : [];
+}
+
+/* the dock: abilities as tiles; one with several targets opens them as tiles after it is picked */
+function charAbilTiles(u, list, box, n0) {
+  charAct.used = charAct.used || [];
+  const use = async (a, tid) => {
+    charAct.abOpen = null;
+    await useAbil(u.id, a.n, tid);
+    charAct.used.push(a.n);
+    if (a.kind === 'action') {
+      charAct.acted = true;
+      await charCommit(u.id, { note: 'Used ' + a.n + '.' });
+      return;
+    }
+    render();
+  };
+  const tile = (name, sub, n, why) => {
+    const b = bEl('button', { type: 'button', className: 'dk-t' });
+    b.disabled = !!why;
+    b.title = why || name + (sub ? ': ' + sub : '');
+    b.dataset.key = String(n);
+    b.append(
+      bEl('span', { className: 'dk-ti' }, [icon('spark', 18) || '']),
+      bEl('span', { className: 'dk-tn', textContent: name }),
+      bEl('kbd', { textContent: String(n) }),
+      bEl('span', { className: 'dk-ts', textContent: why || sub })
+    );
+    return b;
+  };
+  const open = charAct.abOpen && list.find(a => a.n === charAct.abOpen && !chAbWhy(u, a));
+  if (open) {
+    const bk = bEl('button', { type: 'button', className: 'btn ghost sp-back', textContent: '← Back' });
+    bk.onclick = () => {
+      charAct.abOpen = null;
+      render();
+    };
+    box.append(
+      bEl('div', { className: 'sp-head' }, [bk, bEl('strong', { className: 'sp-hn', textContent: open.n })]),
+      ptext(open.d || '', 'hint sp-full')
+    );
+    const g = bEl('div', { className: 'dk-tiles ch-tiles' });
+    chTargets(u, open)
+      .slice(0, 9)
+      .forEach((c, i) => {
+        const b = tile(c.short || c.name, c.side !== u.side ? 'Enemy' : 'Friendly', i + 1, '');
+        b.onclick = () => {
+          b.disabled = true;
+          use(open, c.id);
+        };
+        g.append(b);
+      });
+    box.append(g);
+    return null;
+  }
+  charAct.abOpen = null;
+  const g = bEl('div', { className: 'dk-tiles ch-tiles' });
+  list.forEach((a, i) => {
+    const why = chAbWhy(u, a),
+      C = why ? [] : chTargets(u, a);
+    const b = tile(a.n + (a.prac ? ' (' + a.prac + ')' : ''), a.d || '', (n0 || 0) + i + 1, why);
+    b.onclick = () => {
+      if (b.disabled) return;
+      if (C.length > 1) {
+        charAct.abOpen = a.n;
+        render();
+      } else {
+        b.disabled = true;
+        use(a, (C[0] || {}).id);
+      }
+    };
+    g.append(b);
+  });
+  return g;
 }

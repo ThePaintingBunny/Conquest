@@ -9,7 +9,7 @@
  *
  * In this file: DOCK_ICO, dockMine(), dockFree(), dockChar(), dockCharHome, dockCharPark(), dockOn(),
  *   dockTiles(), dockDraw(), dockDrawGroups(), dockDrawTile(), dockDrawUse(), dockDrawTiles(),
- *   dockBtn(), renderDock(), dockKeys(), dockBuilder()
+ *   dockBtn(), renderDock(), chBtn(), chCancel(), dockKeys(), dockBuilder()
  */
 
 /* an icon for each kind of action */
@@ -316,14 +316,49 @@ function renderDock() {
   if (!game) return;
   /* a character's own activation: its abilities, duels and spells in the middle, Pass and Cancel on the right */
   if (chU) {
+    const cDraw = charDrawStep(chU),
+      hasDraw = charDraws(chU).length > 0;
     who.append(
       bEl('div', { className: 'dk-k', textContent: 'Character activation' }),
       bEl('div', { className: 'dk-n', textContent: chU.charName }),
       bEl('div', { className: 'dk-c', textContent: 'with ' + (chU.short || chU.name) })
     );
+    if (hasDraw) {
+      const stp = (n, t, st) =>
+        bEl('div', { className: 'dk-step ' + st }, [
+          bEl('b', { textContent: st === 'ok' ? '✓' : String(n) }),
+          bEl('span', { textContent: t })
+        ]);
+      who.append(
+        bEl('div', { className: 'dk-steps' }, [stp(1, 'Draw Events', cDraw ? 'now' : 'ok'), stp(2, 'Action', cDraw ? '' : 'now')])
+      );
+    }
     dockCharPark(main);
-    if ($('ch-rally')) foot.append(dockBtn('ch-rally', 'Rally the regiment', ''));
-    foot.append(dockBtn('ch-pass', 'Pass (no action)', 'gold'), dockBtn('ch-cancel', 'Cancel', 'ghost'));
+    if (cDraw) {
+      /* step 1: Skip (or, once one is used, Continue) on the right */
+      const used = (charAct.used || []).length > 0;
+      const go = bEl('button', { type: 'button', className: 'btn gold dk-go' });
+      go.append(document.createTextNode(used ? 'Continue to the action' : 'Skip Draw Events'), bEl('kbd', { textContent: '↵' }));
+      go.onclick = () => {
+        charAct.drawPast = true;
+        charAct.abOpen = null;
+        render();
+      };
+      foot.append(go, chBtn('Cancel', 'ghost', chCancel));
+      requestAnimationFrame(fitBoard);
+      return;
+    }
+    if ((base(chU.id).effects || []).includes('Broken') && chU.onTable)
+      foot.append(
+        chBtn('Rally the regiment', '', () => {
+          toast((chU.short || chU.name) + ' Rallies: it is no longer Broken.');
+          charCommit(chU.id, { note: 'Rallied its regiment: no longer Broken.', rally: true });
+        })
+      );
+    foot.append(
+      chBtn('Pass (no action)', 'gold', () => charCommit(chU.id, { note: 'No action.' })),
+      chBtn('Cancel', 'ghost', chCancel)
+    );
     /* the dock grows with the spell tiles, so the table is fitted again */
     requestAnimationFrame(fitBoard);
     return;
@@ -512,9 +547,41 @@ function renderDock() {
   if (was !== game) requestAnimationFrame(fitBoard);
 }
 
+/* the dock's buttons for a character's activation (they act directly: the panel's own buttons may not be drawn yet) */
+function chBtn(text, cls, fn) {
+  const b = bEl('button', { type: 'button', className: 'btn ' + (cls || ''), textContent: text });
+  b.onclick = () => {
+    b.disabled = true;
+    fn();
+  };
+  return b;
+}
+
+function chCancel() {
+  charAct = null;
+  render();
+}
+
 /* number keys pick the action on that tile; Enter finishes the action, or ends the activation */
 function dockKeys(ev) {
-  if (!dockOn() || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
+  /* a character's activation: number keys press its tiles, Enter skips its Draw Events */
+  if (dockChar()) {
+    const tg0 = ev.target;
+    if (/INPUT|TEXTAREA|SELECT/.test(tg0.tagName) || tg0.isContentEditable) return;
+    if (mmCurrent() || document.querySelector('dialog[open]') || $('roll-ask')) return;
+    const b = /^[1-9]$/.test(ev.key)
+      ? document.querySelector('#dock .dk-t[data-key="' + ev.key + '"]')
+      : ev.key === 'Enter' && (!tg0 || tg0 === document.body)
+        ? document.querySelector('#dock .dk-go')
+        : null;
+    if (b && !b.disabled) {
+      ev.preventDefault();
+      b.click();
+    }
+    return;
+  }
+  if (!dockOn()) return;
   const tg = ev.target;
   if (/INPUT|TEXTAREA|SELECT/.test(tg.tagName) || tg.isContentEditable) return;
   if (mmCurrent() || document.querySelector('dialog[open]') || $('roll-ask')) return;

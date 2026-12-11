@@ -1819,3 +1819,6 @@ body.g-frame.dk-char .leftcol > .dock {
 .dock .dk-draw .dk-ts {
   -webkit-line-clamp: 2;
 }
+.dock .ch-tiles .dk-ts {
+  -webkit-line-clamp: 2;
+}

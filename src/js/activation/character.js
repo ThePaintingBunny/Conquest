@@ -3,7 +3,7 @@
  *
  * A character's own activation: committing its action and its panel.
  *
- * In this file: charCommit(), charAct, charActivate(), renderCharPanel()
+ * In this file: charCommit(), charAct, charActivate(), charDrawStep(), renderCharPanel()
  */
 
 async function charCommit(id, extra) {
@@ -141,6 +141,11 @@ function charActivate(id, card) {
   render();
 }
 
+/* is the character still at its Draw Events (it has some it can see, and none skipped or used past yet)? */
+function charDrawStep(u) {
+  return !!charAct && !charAct.drawPast && !charAct.acted && charDraws(u).length > 0;
+}
+
 function renderCharPanel() {
   const box = $('c-char');
   /* in the dock it shows whichever regiment is looked at; on the card only on its own regiment */
@@ -160,33 +165,58 @@ function renderCharPanel() {
     canCast = sps.length > 0 && !!lvl && !!u.onTable;
   /* in the dock: a Spellcasting tile, like a regiment's March; it opens the spells as tiles */
   if (inDock && charAct.view === 'spells' && !canCast) charAct.view = null;
+  /* step 1 in the dock: the character's Draw Events, as tiles, before its action (Skip is in the dock's foot) */
+  if (inDock && charDrawStep(u)) {
+    if (!charAct.abOpen)
+      box.append(
+        bEl('div', { className: 'dk-sh' }, [
+          bEl('strong', { textContent: 'Draw Events' }),
+          bEl('span', { textContent: 'pick one to use before the action, or skip.' })
+        ])
+      );
+    const g = charAbilTiles(u, charDraws(u), box);
+    if (g) box.append(g);
+    return;
+  }
   const spellsView = inDock && charAct.view === 'spells';
-  if (inDock && !spellsView && sps.length && lvl) {
+  const abilActs = inDock ? chAbil(u).filter(a => a.kind === 'action') : [];
+  if (inDock && !spellsView && charAct.abOpen && abilActs.some(a => a.n === charAct.abOpen)) {
+    charAbilTiles(u, abilActs, box);
+    return;
+  }
+  if (inDock && !spellsView && (abilActs.length || (sps.length && lvl))) {
     const t = bEl('div', { className: 'dk-tiles ch-tiles' });
-    const b = bEl('button', { type: 'button', className: 'dk-t' }, [
-      bEl('span', { className: 'dk-ti' }, [icon('spark', 18) || '']),
-      bEl('span', { className: 'dk-tn', textContent: 'Spellcasting' }),
-      bEl('span', {
-        className: 'dk-ts',
-        textContent: u.onTable
-          ? 'Magic Level ' + lvl + ' · ' + sps.length + ' spell' + (sps.length === 1 ? '' : 's')
-          : 'Not on the table yet'
-      })
-    ]);
-    b.disabled = !u.onTable;
-    b.title = u.onTable ? 'Uses the character’s action' : 'Not on the table yet, so no spells can be cast.';
-    b.onclick = () => {
-      charAct.view = 'spells';
-      charAct.picked = null;
-      charAct.target = null;
-      charAct.rolls = null;
-      render();
-    };
-    t.appendChild(b);
+    if (sps.length && lvl) {
+      const b = bEl('button', { type: 'button', className: 'dk-t' }, [
+        bEl('span', { className: 'dk-ti' }, [icon('spark', 18) || '']),
+        bEl('span', { className: 'dk-tn', textContent: 'Spellcasting' }),
+        bEl('span', {
+          className: 'dk-ts',
+          textContent: u.onTable
+            ? 'Magic Level ' + lvl + ' · ' + sps.length + ' spell' + (sps.length === 1 ? '' : 's')
+            : 'Not on the table yet'
+        })
+      ]);
+      b.disabled = !u.onTable;
+      b.title = u.onTable ? 'Uses the character’s action' : 'Not on the table yet, so no spells can be cast.';
+      b.onclick = () => {
+        charAct.view = 'spells';
+        charAct.picked = null;
+        charAct.target = null;
+        charAct.rolls = null;
+        render();
+      };
+      t.appendChild(b);
+    }
+    /* the abilities that use the character's action, as tiles beside Spellcasting */
+    if (abilActs.length) {
+      const g = charAbilTiles(u, abilActs, box, sps.length && lvl ? 1 : 0);
+      if (g) [...g.children].forEach(c => t.appendChild(c));
+    }
     box.appendChild(t);
   }
   if (!spellsView) {
-    charAbilBox(u, box);
+    if (!inDock) charAbilBox(u, box);
     duelBox(u, box);
     supCharBox(u, box);
   }
