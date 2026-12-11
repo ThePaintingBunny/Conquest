@@ -204,6 +204,13 @@ function renderDuel(body) {
     duelRows(body, cb.duel.a, '1 · ' + DA.name + ' strikes', DA, DT);
     duelRows(body, cb.duel.t, '2 · ' + DT.name + ' strikes', DT, DA);
   }
+  if (cb.ackWait) {
+    body.appendChild(ptext('Look over the dice and the wounds, then press Continue.'));
+    const go = cbtn('Continue', () => cb.ackWait && cb.ackWait());
+    go.classList.add('gold', 'cb-ack');
+    body.appendChild(go);
+    return;
+  }
   body.appendChild(cbtn('Record result', recordDuel, 'O'));
 }
 

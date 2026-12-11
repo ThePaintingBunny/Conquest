@@ -554,6 +554,15 @@ function renderCombat0() {
       'tot'
     )
   );
+  /* the opponent's fight against you: look it over, then Continue (it records it) */
+  if (cb.ackWait) {
+    s4.appendChild(ptext('Look over the dice and the wounds, then press Continue.'));
+    const go = cbtn('Continue', () => cb.ackWait && cb.ackWait());
+    go.classList.add('gold', 'cb-ack');
+    s4.appendChild(go);
+    body.appendChild(s4);
+    return;
+  }
   s4.appendChild(
     ptext(
       'Recording saves every roll and the wounds to the board. The game checks casualty removal and Broken.'

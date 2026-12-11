@@ -3,10 +3,47 @@
  *
  * Resolves combat dice and spellcasting for the built-in opponent.
  *
- * In this file: huRolls(), cbDrain(), autoResolve(), aiCast(), aiCastSpell()
+ * In this file: huAckNeeded(), huAck(), huRolls(), cbDrain(), autoResolve(), aiCast(), aiCastSpell()
  */
 
 /* single player: when the computer attacks, the defender rolls its own Defense and Morale (unless switched off) */
+/* single player: a fight the built-in opponent resolves against one of your regiments (or characters) waits on the
+   result until you press Continue, so you can see the dice, the total wounds and how they came about */
+function huAckNeeded() {
+  if (!cb || PVP() || SBX()) return false;
+  const T = base(cb.tgt),
+    A = base(cb.att);
+  return (!!T && T.side === HU) || (cb.type === 'duel' && !!A && A.side === HU);
+}
+
+async function huAck() {
+  if (!huAckNeeded() || cb.acked) return;
+  const box = $('combat'),
+    c0 = cb;
+  await new Promise(res => {
+    let over = false;
+    const end = () => {
+      if (over) return;
+      over = true;
+      c0.acked = true;
+      c0.ackWait = null;
+      res();
+    };
+    c0.ackWait = end;
+    renderCombat();
+    try {
+      revealIn(box, 'start');
+    } catch (e) {}
+    /* the panel closed some other way (Close, a reset): carry on rather than wait for ever */
+    (async () => {
+      while (!over) {
+        await sleep(200);
+        if (cb !== c0) end();
+      }
+    })();
+  });
+}
+
 async function huRolls(step) {
   const T = cb && (byId(cb.tgt) || base(cb.tgt));
   if (!T || T.side === AI || PVP() || SET.ownSaves === false) return false;
@@ -63,6 +100,8 @@ async function autoResolve() {
       } else if (cb.step === 'roll') {
         duelResolve();
       } else {
+        await huAck();
+        if (!cb) break;
         await recordDuel();
         break;
       }
@@ -126,6 +165,8 @@ async function autoResolve() {
     } else {
       renderCombat();
       const cur = cb;
+      await huAck();
+      if (cb !== cur) break;
       await recordCombat();
       logAI(state.lastText);
       if (cb === cur) break;
@@ -263,3 +304,15 @@ async function aiCastSpell(u, asChar, spellName, targetId) {
   const line = await resolveSpell(u.id, sp, T.id, succ, asChar);
   return `casts ${sp.name}: ${line}`;
 }
+
+/* Enter presses Continue on a result waiting for you */
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const tg = ev.target;
+  if (tg && /INPUT|TEXTAREA|SELECT|BUTTON/.test(tg.tagName)) return;
+  const b = document.querySelector('#combat .cb-ack');
+  if (b && b.offsetParent) {
+    ev.preventDefault();
+    b.click();
+  }
+});
